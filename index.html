@@ -3,168 +3,339 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>三國養成遊戲</title>
-  <link rel="stylesheet" href="style.css">
+  <title>我的三國</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700&family=ZCOOL+XiaoWei&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./src/styles/game.css">
 </head>
 <body>
-  <!-- 遊戲標題 -->
-  <h1>⚔️ 我的三國 ⚔️</h1>
-
-  <!-- 玩家狀態區域 -->
-  <div id="stats"></div>
-  <p id="log"></p>
-
-  <!-- 🧪 出售道具區域 -->
-  <div id="topItems">
-    🧪 補包: <span id="hpCount">0</span>
-    <button data-sell="hp">出售</button>
-
-    🎖 封侯令: <span id="loyaltyCount">0</span>
-    <button data-sell="loyalty">出售</button>
-
-    📦 經驗包: <span id="expCount">0</span>
-    <button data-sell="exp">出售</button>
-  </div>
-
-  <!-- =============================== -->
-  <!-- 頁籤區，選擇不同遊戲頁面 -->
-  <!-- =============================== -->
-  <div id="navbar">
-    <button class="tab-btn" data-target="developPage">發展</button>
-    <button class="tab-btn" data-target="recruitPage">招募</button>
-    <button class="tab-btn" data-target="warPage">攻打</button>
-    <button class="tab-btn" data-target="generalsPage">武將</button>
-    <button class="tab-btn" data-target="storePage">商店</button>
-  </div>
-
-  <!-- =============================== -->
-  <!-- 各頁面區塊 -->
-  <!-- =============================== -->
-  <div id="pages">
-    
-    <!-- 發展頁面 -->
-    <div id="developPage" class="page">
-      <div class="page-content">
-        <button id="btnDevelopAtk">發展兵力</button>
-        <button id="btnDevelopDef">發展國防</button>
-      </div>
-    </div>
-
-    <!-- 招募頁面 -->
-    <div id="recruitPage" class="page">
-      <div class="page-content">
-        <button id="btnRecruit">普通招募（錢）</button>
-        <button id="btnEliteRecruit">💎 高級招募（卷）</button>
-        <p id="eliteScrollCount">高級武將卷: 0</p> <!-- 顯示卷數 -->
-      </div>
-    </div>
-
-    <!-- 攻打頁面 -->
-    <div id="warPage" class="page">
-      <div class="page-content">
-        <button id="btnFind">找敵人</button>
-        <button id="btnAttack">攻打</button>
-        <div id="enemy"></div>
-      </div>
-    </div>
-
-  <!-- =========================
-     🧭 武將頁面
-========================= -->
-<div id="generalsPage" class="page">
-  <div class="page-content">
-
-    <!-- 🟢 操作列（Action Mode 控制） -->
-    <div class="toolbar">
-
-      <!-- 開啟道具模式 -->
-      <button id="btnUseItemMode">使用道具</button>
-
-      <!-- 🧠 Action Bar -->
-      <div id="actionBar" style="display:none;">
-        <div class="action-row">
-
-          <!-- 道具選擇 -->
-          <select id="itemSelect">
-            <option value="hp">補包</option>
-            <option value="loyalty">封侯令</option>
-            <option value="exp">經驗禮包</option>
-          </select>
-
-          <!-- 使用數量 -->
-          <input id="itemCount" type="number" min="1" value="1" />
-
-          <!-- 提示 -->
-          <span id="actionHint">點擊武將使用</span>
-
-          <!-- 取消 -->
-          <button id="closeActionBar">取消</button>
-
+  <div id="app">
+    <header class="hud">
+      <div class="brand">
+        <span class="seal">漢</span>
+        <div>
+          <p class="era">東漢末年</p>
+          <h1>我的三國</h1>
         </div>
       </div>
 
-    </div>
+      <div class="hud-actions">
+        <button id="btnProfile" class="avatar-btn" type="button" title="開啟武將與庫存">
+          <span class="avatar-ring" aria-hidden="true">
+            <svg viewBox="0 0 64 64" class="avatar-svg">
+              <defs>
+                <radialGradient id="avBg" cx="45%" cy="35%" r="60%">
+                  <stop offset="0%" stop-color="#6e3324"/>
+                  <stop offset="100%" stop-color="#1b0c09"/>
+                </radialGradient>
+                <radialGradient id="avSkin" cx="44%" cy="38%" r="55%">
+                  <stop offset="0%" stop-color="#f3cba7"/>
+                  <stop offset="70%" stop-color="#c68f67"/>
+                  <stop offset="100%" stop-color="#7a4c34"/>
+                </radialGradient>
+                <linearGradient id="avArmor" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#c99546"/>
+                  <stop offset="100%" stop-color="#583615"/>
+                </linearGradient>
+              </defs>
+              <rect width="64" height="64" fill="url(#avBg)"/>
+              <path d="M8 64 C10 46, 20 42, 32 42 C44 42, 54 46, 56 64 Z" fill="url(#avArmor)"/>
+              <path d="M22 44 L32 56 L42 44 Z" fill="#8b211a"/>
+              <ellipse cx="32" cy="28" rx="10.5" ry="12.5" fill="url(#avSkin)"/>
+              <path d="M21 23 C21 12, 43 12, 43 23 C39 18, 25 18, 21 23 Z" fill="#18100e"/>
+              <rect x="26" y="7" width="12" height="7" rx="1.5" fill="#dfb35e" stroke="#f7dfb0" stroke-width="1"/>
+              <path d="M25 25 h4 M35 25 h4" stroke="#24130e" stroke-width="1.6" stroke-linecap="round"/>
+              <path d="M29 36 L32 42 L35 36 Z" fill="#1e110d"/>
+            </svg>
+          </span>
+          <span class="avatar-meta">
+            <strong>帳下・庫存</strong>
+            <small id="avatarActiveHint">尚無出戰武將</small>
+          </span>
+        </button>
 
-    <!-- =========================
-         🧑 武將列表
-    ========================== -->
-    <div id="generalsList"></div>
-
-    <!-- =========================
-         📜 武將詳細視窗
-    ========================== -->
-    <div id="generalModal" class="modal">
-      <div class="modal-box">
-
-        <h3 id="gmName"></h3>
-
-        <p id="gmLevel"></p>
-        <p id="gmExp"></p>
-
-        <hr>
-
-        <p id="gmStats"></p>
-
-        <hr>
-
-        <div id="gmSkills"></div>
-
-        <hr>
-
-        <p id="gmUpgrade"></p>
-
-        <button id="closeGeneralModal">關閉</button>
-
+        <button id="btnResetGame" class="danger" type="button">重開</button>
       </div>
-    </div>
+    </header>
 
+    <section class="realm" aria-label="領土">
+      <div class="realm-label">
+        <span>霸業</span>
+        <b id="territoryText">5 / 50</b>
+      </div>
+      <div class="realm-track">
+        <div id="territoryFill"></div>
+      </div>
+    </section>
+
+    <div id="stats" class="resources"></div>
+    <p id="log" class="chronicle">軍報將顯示在這裡。</p>
+
+    <main id="pages">
+      <!-- 主畫面：三國大街 -->
+      <section id="streetPage" class="page street-page">
+        <div class="street-stage">
+          <img class="street-art" src="./src/assets/street.jpg" alt="三國大街場景">
+          <div class="street-vignette" aria-hidden="true"></div>
+
+          <button class="building-hotspot hotspot-shop" data-open-page="storePage" type="button">
+            <span class="plaque">
+              <strong>四海商行</strong>
+              <small>商賈軍需物資</small>
+            </span>
+          </button>
+
+          <button class="building-hotspot hotspot-castle" data-open-page="developPage" type="button">
+            <span class="plaque plaque-main">
+              <strong>將軍府</strong>
+              <small>募兵・築城內政</small>
+            </span>
+          </button>
+
+          <button class="building-hotspot hotspot-teahouse" data-open-page="recruitPage" type="button">
+            <span class="plaque">
+              <strong>群英茶樓</strong>
+              <small>招募各路名將</small>
+            </span>
+          </button>
+
+          <button id="btnOpenWar" class="war-fab" data-open-page="warPage" type="button" title="出征攻打">
+            <svg viewBox="0 0 24 24" class="war-fab-icon" aria-hidden="true">
+              <path d="M4 20 L19 5 M14.5 5 H19 V9.5"/>
+              <path d="M20 20 L5 5 M9.5 5 H5 V9.5"/>
+            </svg>
+            <span>攻打</span>
+            <em id="warEnemyBadge" class="war-badge" hidden>敵</em>
+          </button>
+        </div>
+      </section>
+
+      <!-- 將軍府內景：發展城池 -->
+      <section id="developPage" class="page">
+        <div class="interior-scene">
+          <img class="interior-art" src="./src/assets/castle.jpg" alt="將軍府內景">
+          <div class="interior-vignette" aria-hidden="true"></div>
+          <div class="interior-overlay">
+            <div class="interior-header">
+              <button class="btn-back btn-back-scene" data-open-page="streetPage" type="button">← 返回三國大街</button>
+              <div class="scene-title">
+                <p>主城內政 · 軍政大廳</p>
+                <h2>將軍府</h2>
+              </div>
+            </div>
+            <div class="action-grid interior-castle-grid">
+              <button id="btnDevelopAtk" class="command command-scene" type="button">
+                <span>募兵</span>
+                <small>消耗糧食，兵力 +5</small>
+              </button>
+              <button id="btnDevelopDef" class="command command-scene" type="button">
+                <span>築城</span>
+                <small>消耗石頭，國防 +5</small>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右街群英茶樓內景：招募武將 -->
+      <section id="recruitPage" class="page">
+        <div class="interior-scene">
+          <img class="interior-art" src="./src/assets/teahouse.jpg" alt="群英茶樓內景">
+          <div class="interior-vignette" aria-hidden="true"></div>
+          <div class="interior-overlay">
+            <div class="interior-header">
+              <button class="btn-back btn-back-scene" data-open-page="streetPage" type="button">← 返回三國大街</button>
+              <div class="scene-title">
+                <p>右街茶肆 · 招賢納士</p>
+                <h2>群英茶樓</h2>
+              </div>
+            </div>
+            <div class="interior-recruit-bottom">
+              <p id="eliteScrollCount" class="scroll-count scroll-count-scene">高級武將卷 0</p>
+              <div class="action-grid interior-castle-grid">
+                <button id="btnRecruit" class="command command-scene" type="button">
+                  <span>普通招募</span>
+                  <small>花費 100 金</small>
+                </button>
+                <button id="btnEliteRecruit" class="command command-scene command-rare" type="button">
+                  <span>高級招募</span>
+                  <small>消耗 1 張高級武將卷</small>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 戰場內景：攻打＋下方出戰英雄快捷補給 -->
+      <section id="warPage" class="page">
+        <div class="interior-scene interior-scene-war">
+          <img class="interior-art" src="./src/assets/war.jpg" alt="戰場">
+          <div class="interior-vignette" aria-hidden="true"></div>
+          <div class="interior-overlay">
+            <div class="interior-header">
+              <button class="btn-back btn-back-scene" data-open-page="streetPage" type="button">← 返回三國大街</button>
+              <div class="scene-title">
+                <p>沙場點兵 · 出征</p>
+                <h2>戰場</h2>
+              </div>
+            </div>
+
+            <div class="interior-war-bottom">
+              <div id="enemy" class="enemy-banner enemy-banner-scene"></div>
+              <div class="action-grid interior-castle-grid">
+                <button id="btnFind" class="command command-scene" type="button">
+                  <span>偵察敵軍</span>
+                  <small>花費 20 金</small>
+                </button>
+                <button id="btnAttack" class="command command-scene command-war" type="button">
+                  <span>攻打</span>
+                  <small>以目前兵力與出戰武將決戰</small>
+                </button>
+              </div>
+
+              <!-- 出征英雄快捷列：直接按補包或封侯令 -->
+              <div id="activeHeroWarPanel" class="hero-war-panel"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 左街四海商行內景：購買物資 -->
+      <section id="storePage" class="page">
+        <div class="interior-scene">
+          <img class="interior-art" src="./src/assets/shop.jpg" alt="四海商行內景">
+          <div class="interior-vignette" aria-hidden="true"></div>
+          <div class="interior-overlay">
+            <div class="interior-header">
+              <button class="btn-back btn-back-scene" data-open-page="streetPage" type="button">← 返回三國大街</button>
+              <div class="scene-title">
+                <p>左街商號 · 商賈掌櫃</p>
+                <h2>四海商行</h2>
+              </div>
+            </div>
+            <div class="shop-grid interior-shop-grid">
+              <button id="btnBuyFood" class="ware ware-scene" type="button">
+                <span>糧食</span>
+                <small>+50 · 30 金</small>
+              </button>
+              <button id="btnBuyStone" class="ware ware-scene" type="button">
+                <span>石頭</span>
+                <small>+50 · 50 金</small>
+              </button>
+              <button id="btnBuyHpPack" class="ware ware-scene" type="button">
+                <span>補包</span>
+                <small>100 金</small>
+              </button>
+              <button id="btnBuyLoyaltyPack" class="ware ware-scene" type="button">
+                <span>封侯令</span>
+                <small>80 金</small>
+              </button>
+              <button id="btnBuyExpPack" class="ware ware-scene" type="button">
+                <span>經驗禮包</span>
+                <small>150 金</small>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右上角頭像開啟：主公帳下（武將與庫存） -->
+      <section id="profilePage" class="page">
+        <div class="page-content wide interior-profile">
+          <div class="interior-topbar">
+            <button class="btn-back" data-open-page="streetPage" type="button">← 返回三國大街</button>
+            <div class="subtab-group" role="tablist" aria-label="帳下與庫存">
+              <button id="subtabGenerals" class="subtab-btn is-active" data-subtab="generals" type="button">帳下武將</button>
+              <button id="subtabInventory" class="subtab-btn" data-subtab="inventory" type="button">庫存行囊</button>
+            </div>
+          </div>
+
+          <div id="generalsSection">
+            <header class="panel-head">
+              <p>主公帳下</p>
+              <h2>武將名冊</h2>
+            </header>
+
+            <div class="toolbar">
+              <button id="btnUseItemMode" type="button">使用道具</button>
+              <div id="actionBar">
+                <div class="action-row">
+                  <select id="itemSelect">
+                    <option value="hp">補包</option>
+                    <option value="loyalty">封侯令</option>
+                    <option value="exp">經驗禮包</option>
+                  </select>
+                  <input id="itemCount" type="number" min="1" value="1">
+                  <span id="actionHint">點武將使用</span>
+                  <button id="closeActionBar" type="button">取消</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="generalsList"></div>
+          </div>
+
+          <div id="inventorySection" hidden>
+            <header class="panel-head">
+              <p>主公行囊</p>
+              <h2>庫存道具</h2>
+            </header>
+
+            <div id="topItems" class="inventory-grid">
+              <div class="pouch-item">
+                <span>補包</span>
+                <b id="hpCount">0</b>
+                <small>戰鬥中可回滿出戰武將血量</small>
+                <button data-sell="hp" type="button">出售 (+25金)</button>
+              </div>
+              <div class="pouch-item">
+                <span>封侯令</span>
+                <b id="loyaltyCount">0</b>
+                <small>提升武將忠誠度 +10</small>
+                <button data-sell="loyalty" type="button">出售 (+40金)</button>
+              </div>
+              <div class="pouch-item">
+                <span>經驗禮包</span>
+                <b id="expCount">0</b>
+                <small>強化武將（攻+10 血+10）</small>
+                <button data-sell="exp" type="button">出售 (+50金)</button>
+              </div>
+              <div class="pouch-item pouch-scroll">
+                <span>高級武將卷</span>
+                <b id="profileEliteScrollCount">0</b>
+                <small>前往右街群英茶樓進行高級招募</small>
+                <button id="btnGoTeahouse" data-open-page="recruitPage" type="button">前往群英茶樓</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
   </div>
-</div>
 
-    <!-- 商店頁面 -->
-    <div id="storePage" class="page">
-      <div class="page-content">
-        <button id="btnBuyFood">購買糧食（+50）💰30</button>
-        <button id="btnBuyStone">購買石頭（+50）💰50</button>
-        <button id="btnBuyHpPack">購買補包 💰50</button>
-        <button id="btnBuyLoyaltyPack">購買封侯令 💰80</button>
-        <button id="btnBuyExpPack">購買經驗禮包 💰150</button>
-      </div>
+  <div id="generalModal" class="modal">
+    <div class="modal-box">
+      <p class="edict-kicker">武將名冊</p>
+      <h3 id="gmName"></h3>
+      <p id="gmLevel"></p>
+      <p id="gmStats"></p>
+      <div id="gmSkills"></div>
+      <p id="gmUpgrade"></p>
+      <button id="closeGeneralModal" type="button">關閉</button>
     </div>
+  </div>
 
-  </div> <!-- end of pages -->
-
-  <!-- =============================== -->
-  <!-- 勝敗提示彈窗 -->
-  <!-- =============================== -->
   <div id="gameOverModal" class="modal">
     <div class="modal-box">
+      <p class="edict-kicker">軍令</p>
       <p id="modalMessage"></p>
       <p id="modalCountdown"></p>
-      <button id="modalBtn" style="display:none;">開始遊戲</button>
+      <button id="modalBtn" type="button">開始遊戲</button>
     </div>
   </div>
 
-  <script type="module" src="main.js"></script>
+  <script type="module" src="./src/main.js"></script>
 </body>
 </html>

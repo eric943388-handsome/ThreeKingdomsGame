@@ -1,0 +1,42 @@
+import { resetWarriorPools } from "../data/warriors.js";
+
+export const state = {
+  gold: 700,
+  food: 100,
+  stone: 100,
+  attack: 20,
+  defense: 10,
+  territory: 5,
+  generals: [],
+  hpPacks: 0,
+  loyaltyPacks: 0,
+  expPacks: 0,
+  currentEnemy: null,
+  activeGeneral: null,
+  eliteScrolls: 0,
+  claimedTributes: new Set(),
+  selectedItem: "hp",
+  selectedCount: 1,
+  actionMode: false
+};
+
+export function resetGame() {
+  state.gold = 700;
+  state.food = 100;
+  state.stone = 100;
+  state.attack = 20;
+  state.defense = 10;
+  state.territory = 5;
+  state.generals = [];
+  state.hpPacks = 0;
+  state.loyaltyPacks = 0;
+  state.expPacks = 0;
+  state.currentEnemy = null;
+  state.activeGeneral = null;
+  state.eliteScrolls = 0;
+  state.claimedTributes = new Set();
+  state.selectedItem = "hp";
+  state.selectedCount = 1;
+  state.actionMode = false;
+  resetWarriorPools();
+}

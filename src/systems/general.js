@@ -1,10 +1,6 @@
-// general.js
-import { state } from "./state.js";
-import { returnGeneralToPool } from "./generalPoolManager.js";
+import { state } from "../core/state.js";
+import { returnGeneralToPool } from "./pool.js";
 
-// ===============================
-// 設定出戰 / 取消出戰
-// ===============================
 export function setActiveGeneral(index) {
   const g = state.generals[index];
   if (!g) return "武將不存在";
@@ -18,16 +14,11 @@ export function setActiveGeneral(index) {
   return `${g.name} 出戰中`;
 }
 
-// ===============================
-// 出售武將
-// ===============================
 export function sellGeneral(index) {
   const g = state.generals[index];
   if (!g) return "武將不存在！";
 
   state.gold += 200;
-
-  // ⭐ 放回卡池
   returnGeneralToPool(g);
 
   if (state.activeGeneral === g) {
@@ -35,6 +26,5 @@ export function sellGeneral(index) {
   }
 
   state.generals.splice(index, 1);
-
   return `${g.name} 已出售（+200金）`;
 }

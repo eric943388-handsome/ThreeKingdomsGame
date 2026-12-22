@@ -1,0 +1,1050 @@
+:root {
+  --ink: #140c09;
+  --ink-soft: #2a1812;
+  --panel: rgba(42, 22, 14, 0.88);
+  --panel-edge: #8d6434;
+  --gold: #e6c27a;
+  --gold-deep: #a97832;
+  --cinnabar: #9d2b24;
+  --paper: #f4e7cb;
+  --paper-dim: #d9c7a2;
+  --shadow: 0 18px 40px rgba(0, 0, 0, 0.42);
+  font-family: "Noto Serif TC", "PMingLiU", "Songti TC", serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--paper);
+  background:
+    radial-gradient(circle at top, rgba(157, 43, 36, 0.35), transparent 42%),
+    radial-gradient(circle at 80% 20%, rgba(169, 120, 50, 0.18), transparent 28%),
+    linear-gradient(180deg, #2a120e 0%, #120a08 48%, #090605 100%);
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(230, 194, 122, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(230, 194, 122, 0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(circle at center, black, transparent 78%);
+}
+
+button, select, input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+#app {
+  width: min(1120px, calc(100% - 28px));
+  margin: 0 auto;
+  min-height: 100vh;
+  display: grid;
+  grid-template-rows: auto auto auto auto 1fr;
+  gap: 12px;
+  padding: 16px 0 22px;
+  position: relative;
+}
+
+.hud {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+  padding: 10px 14px;
+  background: linear-gradient(180deg, rgba(58, 28, 18, 0.95), rgba(24, 12, 9, 0.92));
+  border: 1px solid var(--panel-edge);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+
+.seal {
+  width: 50px;
+  height: 50px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #e8b4a2;
+  color: #f3d2c8;
+  background: radial-gradient(circle at 30% 30%, #c4483c, #6e1b16 70%);
+  font-family: "ZCOOL XiaoWei", "KaiTi", serif;
+  font-size: 26px;
+  box-shadow: inset 0 0 0 4px rgba(80, 16, 12, 0.45);
+}
+
+.era {
+  margin: 0;
+  letter-spacing: 0.28em;
+  font-size: 12px;
+  color: var(--gold);
+}
+
+h1, h2, h3 { margin: 0; font-weight: 700; }
+
+h1 {
+  font-family: "ZCOOL XiaoWei", "KaiTi", serif;
+  font-size: 32px;
+  letter-spacing: 0.12em;
+}
+
+.hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.avatar-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 14px 5px 5px;
+  border-radius: 999px;
+  border: 1px solid rgba(230, 194, 122, 0.55);
+  background: linear-gradient(180deg, rgba(64, 34, 22, 0.95), rgba(30, 15, 10, 0.95));
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.avatar-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--gold);
+  box-shadow: 0 0 14px rgba(230, 194, 122, 0.3);
+}
+
+.avatar-ring {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid var(--gold);
+  flex-shrink: 0;
+  display: block;
+}
+
+.avatar-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.avatar-meta {
+  display: grid;
+  text-align: left;
+  line-height: 1.25;
+}
+
+.avatar-meta strong {
+  font-size: 14px;
+  color: var(--paper);
+}
+
+.avatar-meta small {
+  font-size: 12px;
+  color: var(--gold);
+}
+
+.scroll-count,
+.panel-head p,
+.enemy-kicker,
+.edict-kicker {
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--gold);
+}
+
+.danger,
+.toolbar > button,
+#closeActionBar,
+#closeGeneralModal,
+#modalBtn,
+.btn-back,
+.subtab-btn {
+  border: 1px solid rgba(230, 194, 122, 0.45);
+  background: transparent;
+  color: var(--paper);
+  border-radius: 999px;
+  padding: 6px 14px;
+  min-width: 0;
+  transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
+}
+
+.danger {
+  padding: 9px 14px;
+  border-color: rgba(232, 140, 128, 0.7);
+  color: #f2c7c0;
+}
+
+.danger:hover,
+.btn-back:hover,
+.subtab-btn:hover {
+  border-color: var(--gold);
+  transform: translateY(-1px);
+}
+
+.realm {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 12px;
+  align-items: center;
+}
+
+.realm-label {
+  display: flex;
+  justify-content: space-between;
+  color: var(--gold);
+}
+
+.realm-track {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  border: 1px solid rgba(230, 194, 122, 0.25);
+}
+
+#territoryFill {
+  width: 10%;
+  height: 100%;
+  background: linear-gradient(90deg, #8c2a22, #e6c27a);
+}
+
+.resources {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+
+.res {
+  padding: 8px;
+  text-align: center;
+  background: rgba(20, 10, 8, 0.55);
+  border-bottom: 2px solid var(--gold-deep);
+}
+
+.res span {
+  display: block;
+  font-size: 12px;
+  color: var(--paper-dim);
+}
+
+.res b { font-size: 20px; }
+
+.chronicle {
+  margin: 0;
+  min-height: 54px;
+  padding: 10px 14px;
+  white-space: pre-wrap;
+  color: #f8edd4;
+  background: linear-gradient(90deg, rgba(244, 231, 203, 0.08), transparent 80%);
+  border-left: 3px solid var(--cinnabar);
+}
+
+#pages { min-height: 400px; }
+
+.page {
+  display: none;
+  width: 100%;
+}
+
+/* --- 三國大街主場景 --- */
+.street-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 270px;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1px solid var(--panel-edge);
+  box-shadow: var(--shadow);
+  background: #140907;
+}
+
+.street-art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  user-select: none;
+}
+
+.street-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(16, 8, 6, 0.18) 0%, transparent 28%, transparent 68%, rgba(12, 6, 4, 0.65) 100%);
+}
+
+.building-hotspot {
+  position: absolute;
+  background: transparent;
+  border: 0;
+  padding: 0 0 14px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  transition: background 0.25s ease, box-shadow 0.25s ease;
+}
+
+.hotspot-shop {
+  left: 1%;
+  width: 31%;
+  top: 16%;
+  bottom: 8%;
+}
+
+.hotspot-castle {
+  left: 34%;
+  width: 32%;
+  top: 16%;
+  bottom: 10%;
+}
+
+.hotspot-teahouse {
+  left: 68%;
+  width: 31%;
+  top: 16%;
+  bottom: 8%;
+}
+
+.building-hotspot:hover {
+  background: radial-gradient(circle at 50% 62%, rgba(230, 194, 122, 0.2), transparent 68%);
+}
+
+.plaque {
+  display: grid;
+  gap: 2px;
+  padding: 7px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(230, 194, 122, 0.72);
+  background: rgba(24, 11, 8, 0.84);
+  backdrop-filter: blur(4px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.plaque-main {
+  border-color: var(--gold);
+  padding: 8px 18px;
+}
+
+.plaque strong {
+  font-family: "ZCOOL XiaoWei", "KaiTi", serif;
+  font-size: 20px;
+  letter-spacing: 0.1em;
+  color: var(--gold);
+}
+
+.plaque small {
+  font-size: 12px;
+  color: var(--paper-dim);
+}
+
+.building-hotspot:hover .plaque {
+  transform: translateY(-4px);
+  border-color: #ffe3a3;
+  background: rgba(42, 18, 12, 0.94);
+  box-shadow: 0 0 22px rgba(230, 194, 122, 0.45);
+}
+
+/* 右下角獨立圓圈攻打按鈕 */
+@keyframes warPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(196, 58, 44, 0.58), 0 12px 26px rgba(0, 0, 0, 0.65);
+  }
+  50% {
+    box-shadow: 0 0 0 12px rgba(196, 58, 44, 0), 0 12px 30px rgba(230, 194, 122, 0.42);
+  }
+}
+
+.war-fab {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  background: radial-gradient(circle at 32% 28%, #d24436, #6e1611 72%);
+  color: var(--paper);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  z-index: 4;
+  animation: warPulse 2.4s ease-in-out infinite;
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+
+.war-fab:hover {
+  transform: scale(1.07);
+  border-color: #fff0c4;
+}
+
+.war-fab-icon {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: #f7dfb0;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.war-fab span {
+  font-family: "ZCOOL XiaoWei", "KaiTi", serif;
+  font-size: 16px;
+  letter-spacing: 0.12em;
+  line-height: 1;
+}
+
+.war-badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #e6c27a;
+  color: #2b120c;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  border: 2px solid #2b120c;
+}
+
+/* --- 內景圖片場景共用（如四海商行） --- */
+.interior-scene {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 440px;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1px solid var(--panel-edge);
+  box-shadow: var(--shadow);
+  background: #140907;
+  display: flex;
+}
+
+.interior-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+  user-select: none;
+}
+
+.interior-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(16, 8, 6, 0.62) 0%,
+    rgba(16, 8, 6, 0.08) 26%,
+    rgba(16, 8, 6, 0.12) 56%,
+    rgba(12, 6, 4, 0.88) 100%
+  );
+}
+
+.interior-overlay {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  padding: 18px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.interior-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.btn-back-scene {
+  background: rgba(20, 10, 8, 0.78);
+  backdrop-filter: blur(6px);
+  border-color: rgba(230, 194, 122, 0.7);
+}
+
+.scene-title {
+  text-align: right;
+  padding: 6px 14px;
+  border-radius: 12px;
+  background: rgba(20, 10, 8, 0.72);
+  border: 1px solid rgba(230, 194, 122, 0.35);
+  backdrop-filter: blur(6px);
+}
+
+.scene-title p {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--gold);
+}
+
+.scene-title h2 {
+  font-family: "ZCOOL XiaoWei", "KaiTi", serif;
+  font-size: 28px;
+  letter-spacing: 0.1em;
+}
+
+.interior-shop-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.interior-castle-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.ware-scene,
+.command-scene {
+  min-height: 84px;
+  padding: 12px 16px;
+  background: linear-gradient(160deg, rgba(42, 22, 14, 0.86), rgba(16, 8, 6, 0.92));
+  border-color: rgba(230, 194, 122, 0.55);
+  backdrop-filter: blur(6px);
+}
+
+.ware-scene span,
+.command-scene span {
+  font-size: 20px;
+}
+
+.command-rare.command-scene {
+  background: linear-gradient(160deg, rgba(94, 52, 138, 0.86), rgba(24, 13, 36, 0.92));
+  border-color: rgba(176, 124, 255, 0.72);
+}
+
+.interior-recruit-bottom,
+.interior-war-bottom {
+  display: grid;
+  gap: 12px;
+}
+
+.interior-scene-war {
+  min-height: 540px;
+}
+
+.enemy-banner-scene {
+  margin-bottom: 0;
+  padding: 14px 18px;
+  background:
+    radial-gradient(circle at right, rgba(157, 43, 36, 0.42), transparent 55%),
+    rgba(16, 8, 6, 0.8);
+  backdrop-filter: blur(6px);
+}
+
+.command-war.command-scene {
+  background: linear-gradient(160deg, rgba(157, 43, 36, 0.86), rgba(34, 10, 8, 0.92));
+  border-color: rgba(232, 140, 128, 0.72);
+}
+
+.interior-scene-war .hero-war-panel {
+  margin-top: 0;
+  backdrop-filter: blur(6px);
+}
+
+.scroll-count-scene {
+  margin: 0;
+  justify-self: start;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(20, 10, 8, 0.82);
+  border: 1px solid rgba(230, 194, 122, 0.45);
+  backdrop-filter: blur(6px);
+}
+
+/* --- 內景頁面共用 --- */
+.page-content {
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: 22px;
+  background: linear-gradient(180deg, rgba(62, 34, 22, 0.94), rgba(28, 15, 11, 0.94));
+  border: 1px solid var(--panel-edge);
+  border-radius: 22px;
+  box-shadow: var(--shadow);
+}
+
+.page-content.wide { width: min(980px, 100%); }
+
+.interior-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(230, 194, 122, 0.2);
+}
+
+.subtab-group {
+  display: flex;
+  gap: 8px;
+}
+
+.subtab-btn.is-active {
+  color: #2a160f;
+  background: linear-gradient(180deg, #f0d7a4, #c4964a);
+  border-color: var(--gold);
+  font-weight: 700;
+}
+
+.panel-head { margin-bottom: 18px; }
+.panel-head p { margin: 0 0 4px; }
+.panel-head h2 {
+  font-family: "ZCOOL XiaoWei", "KaiTi", serif;
+  font-size: 38px;
+  letter-spacing: 0.08em;
+}
+
+.action-grid,
+.shop-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.shop-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+
+.command,
+.ware {
+  text-align: left;
+  padding: 18px 18px 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(230, 194, 122, 0.4);
+  background: linear-gradient(160deg, rgba(230, 194, 122, 0.16), rgba(0, 0, 0, 0.18));
+  min-height: 108px;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.command span,
+.ware span {
+  display: block;
+  font-size: 24px;
+  font-family: "ZCOOL XiaoWei", "KaiTi", serif;
+}
+
+.command small,
+.ware small {
+  display: block;
+  margin-top: 8px;
+  color: var(--paper-dim);
+}
+
+.command:hover,
+.ware:hover,
+.pouch-item button:hover {
+  transform: translateY(-2px);
+  border-color: var(--gold);
+}
+
+.command:active,
+.ware:active { transform: translateY(0); }
+
+.command-rare { background: linear-gradient(160deg, rgba(122, 72, 168, 0.35), rgba(0, 0, 0, 0.2)); }
+.command-war { background: linear-gradient(160deg, rgba(157, 43, 36, 0.55), rgba(0, 0, 0, 0.2)); }
+
+.scroll-count { margin: 16px 0 0; }
+
+.enemy-banner {
+  margin-bottom: 14px;
+  padding: 18px;
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at right, rgba(157, 43, 36, 0.35), transparent 50%),
+    rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(232, 140, 128, 0.35);
+}
+
+.enemy-banner strong {
+  display: block;
+  margin: 4px 0 8px;
+  font-size: 28px;
+  font-family: "ZCOOL XiaoWei", "KaiTi", serif;
+}
+
+.enemy-banner span,
+.enemy-stats { color: var(--paper-dim); }
+
+.enemy-stats {
+  display: flex;
+  gap: 18px;
+}
+
+.enemy-stats b { color: var(--paper); font-size: 22px; }
+
+/* --- 出征畫面下方：出戰英雄快捷列 --- */
+.hero-war-panel {
+  margin-top: 16px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px solid rgba(230, 194, 122, 0.42);
+  background: rgba(16, 9, 7, 0.84);
+}
+
+.hero-war-panel.purple {
+  border-color: #b07cff;
+  background: linear-gradient(180deg, rgba(58, 36, 84, 0.7), rgba(22, 13, 34, 0.78));
+}
+
+.hero-war-panel.gold {
+  border-color: #e6c27a;
+  background: linear-gradient(180deg, rgba(74, 53, 20, 0.72), rgba(28, 19, 8, 0.8));
+}
+
+.hero-war-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--paper-dim);
+}
+
+.hero-war-layout {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 14px;
+  align-items: center;
+}
+
+.hero-war-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.hero-war-head strong {
+  font-family: "ZCOOL XiaoWei", "KaiTi", serif;
+  font-size: 24px;
+}
+
+.hero-war-bars {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+
+.stat-meter {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--paper-dim);
+}
+
+.stat-meter-top {
+  display: flex;
+  justify-content: space-between;
+}
+
+.stat-meter-track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.stat-meter-fill-hp {
+  height: 100%;
+  background: linear-gradient(90deg, #a62b22, #e86b5e);
+}
+
+.stat-meter-fill-loyalty {
+  height: 100%;
+  background: linear-gradient(90deg, #9c6f2a, #eccb82);
+}
+
+.hero-war-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn-quick-item,
+.btn-assign-hero {
+  border-radius: 12px;
+  padding: 10px 14px;
+  border: 1px solid rgba(230, 194, 122, 0.55);
+  background: linear-gradient(180deg, rgba(116, 39, 29, 0.85), rgba(66, 20, 15, 0.9));
+  color: var(--paper);
+  font-size: 14px;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-quick-loyalty {
+  background: linear-gradient(180deg, rgba(112, 82, 32, 0.85), rgba(58, 42, 16, 0.9));
+}
+
+.btn-assign-hero {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.btn-quick-item:hover:not(:disabled),
+.btn-assign-hero:hover {
+  transform: translateY(-1px);
+  border-color: var(--gold);
+}
+
+.btn-quick-item:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+/* --- 帳下武將與庫存 --- */
+.toolbar { margin-bottom: 14px; }
+
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+select, input {
+  background: #1a100c;
+  border: 1px solid rgba(230, 194, 122, 0.4);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+#generalsList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: 12px;
+}
+
+.empty-roster {
+  grid-column: 1 / -1;
+  margin: 12px 0 0;
+  color: var(--paper-dim);
+}
+
+.general-card {
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid #6d5844;
+  background: linear-gradient(180deg, #3a2a22, #211610);
+  text-align: left;
+}
+
+.general-card.purple {
+  border-color: #b07cff;
+  background: linear-gradient(180deg, #3a2454, #1b1228);
+  box-shadow: 0 0 18px rgba(176, 124, 255, 0.2);
+}
+
+.general-card.gold {
+  border-color: #e6c27a;
+  background: linear-gradient(180deg, #4a3514, #24180a);
+  box-shadow: 0 0 18px rgba(230, 194, 122, 0.25);
+}
+
+.general-card.is-active { outline: 2px solid var(--gold); }
+
+.card-top, .card-stats, .card-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.card-stats {
+  flex-wrap: wrap;
+  margin: 10px 0 8px;
+  color: var(--paper-dim);
+  font-size: 14px;
+}
+
+.card-upgrade {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: var(--gold);
+}
+
+.quality-mark, .level-mark, .active-mark {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  padding: 2px 6px;
+  border: 1px solid currentColor;
+}
+
+.level-mark { color: var(--paper-dim); }
+.active-mark { margin-left: auto; color: var(--gold); }
+
+.name {
+  display: block;
+  margin-top: 10px;
+  font-size: 26px;
+  font-family: "ZCOOL XiaoWei", "KaiTi", serif;
+}
+
+.card-actions button {
+  flex: 1;
+  border-radius: 10px;
+  border: 1px solid rgba(230, 194, 122, 0.35);
+  background: rgba(0, 0, 0, 0.25);
+  padding: 8px 6px;
+}
+
+.btn-sell { color: #f0c2ba; }
+
+.inventory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: 12px;
+}
+
+.pouch-item {
+  padding: 16px 14px;
+  border-radius: 16px;
+  background: rgba(255, 236, 205, 0.06);
+  border: 1px solid rgba(230, 194, 122, 0.32);
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+
+.pouch-item span {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.pouch-item b { font-size: 28px; }
+
+.pouch-item small {
+  color: var(--paper-dim);
+  font-size: 12px;
+  min-height: 32px;
+}
+
+.pouch-item button {
+  border: 1px solid rgba(230, 194, 122, 0.45);
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--paper);
+  border-radius: 999px;
+  padding: 6px 14px;
+  margin-top: 4px;
+}
+
+/* --- 彈窗 --- */
+.modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgba(6, 3, 2, 0.72);
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal-box {
+  width: min(420px, 100%);
+  padding: 24px 22px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #f6ead2, #e7d3ae);
+  color: #2b1a12;
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+
+.modal-box .edict-kicker { color: var(--cinnabar); }
+.modal-box h3 {
+  font-family: "ZCOOL XiaoWei", "KaiTi", serif;
+  font-size: 36px;
+  margin: 6px 0 10px;
+}
+
+#modalMessage, #gmStats, #gmLevel, #gmUpgrade, #modalCountdown {
+  white-space: pre-wrap;
+}
+
+#gmSkills p {
+  margin: 8px 0;
+  padding-top: 8px;
+  border-top: 1px solid rgba(43, 26, 18, 0.15);
+}
+
+#gmSkills small { display: block; color: #6d5342; }
+
+#modalBtn, #closeGeneralModal {
+  margin-top: 12px;
+  background: #6e1b16;
+  color: #f8ead8;
+  border: 0;
+  padding: 10px 18px;
+}
+
+body.action-mode-active .page:not(#profilePage),
+body.action-mode-active .resources,
+body.action-mode-active .realm,
+body.action-mode-active .hud,
+body.action-mode-active .btn-back,
+body.action-mode-active .subtab-group {
+  opacity: 0.38;
+  filter: grayscale(0.45);
+  pointer-events: none;
+}
+
+@media (max-width: 800px) {
+  .hud { flex-wrap: wrap; }
+  .realm, .action-grid, .hero-war-layout { grid-template-columns: 1fr; }
+  .resources { grid-template-columns: repeat(3, 1fr); }
+  h1 { font-size: 26px; }
+  .street-stage { min-height: 220px; }
+  .plaque { padding: 4px 8px; }
+  .plaque strong { font-size: 14px; }
+  .plaque small { display: none; }
+  .war-fab {
+    width: 64px;
+    height: 64px;
+    right: 12px;
+    bottom: 12px;
+  }
+  .war-fab-icon { width: 22px; height: 22px; }
+  .war-fab span { font-size: 13px; }
+  .interior-scene { aspect-ratio: auto; min-height: 460px; }
+  .interior-shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .scene-title { text-align: left; }
+}
