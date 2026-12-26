@@ -1,13 +1,18 @@
 import { state } from "../core/state.js";
 import { itemPool } from "./items.js";
+import { playButtonClickSound, playCoinSound } from "./audio.js";
 
 function buyItem(name, cost) {
-  if (state.gold < cost) return "金幣不足！";
+  if (state.gold < cost) {
+    playButtonClickSound();
+    return "金幣不足！";
+  }
   state.gold -= cost;
 
   const item = itemPool.find((i) => i.name === name);
   if (!item) return "道具不存在！";
   const msg = item.apply();
+  playCoinSound();
   return `購買 ${name} 成功！(${msg})`;
 }
 

@@ -319,3 +319,34 @@ export function playRecruitSound(tier = "item") {
   playTone(880.0, 0.0, 0.09, "sine", 0.08);
   playTone(1174.66, 0.07, 0.14, "sine", 0.08);
 }
+
+/** Crisp, subtle UI tap sound for general button presses. */
+export function playButtonClickSound() {
+  if (muted) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(660, now);
+  osc.frequency.exponentialRampToValueAtTime(340, now + 0.045);
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(0.075, now + 0.006);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.06);
+}
+
+/** Bright metallic coin clink sound when purchasing items. */
+export function playCoinSound() {
+  if (muted) return;
+  playTone(987.77, 0.0, 0.08, "sine", 0.11);
+  playTone(1318.51, 0.055, 0.24, "sine", 0.12);
+  playTone(2637.02, 0.055, 0.16, "triangle", 0.03);
+}

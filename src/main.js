@@ -9,7 +9,7 @@ import { buyFood, buyStone, buyHpPack, buyLoyaltyPack, buyExpPack } from "./syst
 import { developAtk, developDef } from "./systems/develop.js";
 import { useEliteScroll } from "./systems/eliteRecruit.js";
 import { loadGame, clearSave } from "./core/save.js";
-import { isAudioMuted, startBgm, toggleAudioMute } from "./systems/audio.js";
+import { isAudioMuted, playButtonClickSound, startBgm, toggleAudioMute } from "./systems/audio.js";
 
 const ITEM_NAMES = {
   hp: "補包",
@@ -60,6 +60,22 @@ function initAudio() {
     event.stopPropagation();
     toggleAudioMute();
     updateAudioButton();
+    playButtonClickSound();
+  });
+
+  const buyButtonIds = new Set([
+    "btnBuyFood",
+    "btnBuyStone",
+    "btnBuyHpPack",
+    "btnBuyLoyaltyPack",
+    "btnBuyExpPack"
+  ]);
+
+  document.addEventListener("click", (event) => {
+    const clickable = event.target.closest("button, [data-open-page]");
+    if (!clickable || clickable.disabled) return;
+    if (clickable.id === "btnAudioToggle" || buyButtonIds.has(clickable.id)) return;
+    playButtonClickSound();
   });
 }
 
