@@ -1,12 +1,11 @@
 import { state } from "../core/state.js";
 import { weightedRandom } from "../core/utils.js";
-import { getGeneralQuality } from "./quality.js";
+import { getGeneralQuality, isEliteGeneral } from "./quality.js";
 
 /** Return how many 經驗禮包 are required for the general's next upgrade. */
 export function getUpgradeCost(general) {
   const times = general?.upgrades?.times || 0;
-  const isElite = Boolean(general?.skills && general.skills.length > 0);
-  if (isElite) {
+  if (isEliteGeneral(general)) {
     if (times >= 10) return 4;
     if (times >= 5) return 3;
     return 2;

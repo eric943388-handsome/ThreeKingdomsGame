@@ -1,7 +1,9 @@
 import { warriorPool, eliteWarriorPool } from "../data/warriors.js";
+import { strategistPool } from "../data/strategists.js";
 import { state } from "../core/state.js";
 import { getRandomItem } from "./items.js";
 import { drawGeneralFromPool } from "./pool.js";
+import { drawStrategistFromPool } from "./strategist.js";
 
 function takeFrom(pool) {
   const g = drawGeneralFromPool(pool);
@@ -13,18 +15,25 @@ export function eliteRecruit() {
   const rand = Math.random();
   const hasNormal = warriorPool.length > 0;
   const hasElite = eliteWarriorPool.length > 0;
+  const hasStrategist = strategistPool.length > 0;
 
-  if (!hasNormal && !hasElite) {
+  if (!hasNormal && !hasElite && !hasStrategist) {
     const itemMsg = getRandomItem();
     return `🎁 抽到 道具 ${itemMsg}`;
   }
 
-  if (rand < 0.4 && hasElite) {
+  if (rand < 0.25 && hasStrategist) {
+    const s = drawStrategistFromPool();
+    state.strategists.push(s);
+    return `📜 聘得 軍師【${s.name}】！（被動：${s.role}，自動生效）`;
+  }
+
+  if (rand < 0.55 && hasElite) {
     const g = takeFrom(eliteWarriorPool);
     return `🎉 抽到 高級武將 ${g.name}！`;
   }
 
-  if (rand < 0.9 && hasNormal) {
+  if (hasNormal) {
     const g = takeFrom(warriorPool);
     return `✨ 抽到 一般武將 ${g.name}`;
   }
@@ -34,8 +43,9 @@ export function eliteRecruit() {
     return `🎉 抽到 高級武將 ${g.name}！`;
   }
 
-  const g = takeFrom(warriorPool);
-  return `✨ 抽到 一般武將 ${g.name}`;
+  const s = drawStrategistFromPool();
+  state.strategists.push(s);
+  return `📜 聘得 軍師【${s.name}】！（被動：${s.role}，自動生效）`;
 }
 
 export function useEliteScroll() {

@@ -1,5 +1,6 @@
 import { state } from "./state.js";
 import { normalizeGeneral, syncPoolsWithGenerals } from "../systems/pool.js";
+import { normalizeStrategist, syncStrategistPool } from "../systems/strategist.js";
 
 const SAVE_KEY = "threeKingdomSave";
 
@@ -29,9 +30,16 @@ export function loadGame() {
 
     Object.assign(state, parsed);
     state.actionMode = false;
+    state.battle = parsed.battle && typeof parsed.battle === "object" ? parsed.battle : null;
+    state.pendingRaid = parsed.pendingRaid && typeof parsed.pendingRaid === "object" ? parsed.pendingRaid : null;
+    state.battlesFought = Number.isFinite(parsed.battlesFought) ? parsed.battlesFought : 0;
     state.claimedTributes = new Set(Array.isArray(parsed.claimedTributes) ? parsed.claimedTributes : []);
     state.generals = (Array.isArray(parsed.generals) ? parsed.generals : []).map(normalizeGeneral);
+    state.strategists = (Array.isArray(parsed.strategists) ? parsed.strategists : [])
+      .map(normalizeStrategist)
+      .filter(Boolean);
     syncPoolsWithGenerals(state.generals);
+    syncStrategistPool(state.strategists);
 
     if (typeof parsed.activeGeneralIndex === "number" && parsed.activeGeneralIndex >= 0) {
       state.activeGeneral = state.generals[parsed.activeGeneralIndex] ?? null;

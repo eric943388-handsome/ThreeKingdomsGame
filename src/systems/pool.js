@@ -12,16 +12,41 @@ function findOriginal(name, pool) {
   return pool.find((g) => g.name === name);
 }
 
-/** Build a clean general state object from a warrior template. */
-export function createGeneralInstance(template) {
+export function findTemplateByName(name) {
+  return findOriginal(name, eliteTemplatesSource) || findOriginal(name, normalTemplatesSource) || null;
+}
+
+/** Build a clean general state object from a warrior template, optionally scaled to a target level. */
+export function createGeneralInstance(template, options = {}) {
   const instance = structuredClone(template);
   delete instance.weight;
+  instance.faction = instance.faction || "qun";
   instance.def = instance.def ?? 0;
-  instance.level = instance.level ?? 1;
-  instance.exp = instance.exp ?? 0;
+  instance.level = 1;
+  instance.exp = 0;
   instance.expToNext = instance.expToNext ?? 100;
   instance.upgrades = instance.upgrades || { times: 0 };
   instance.skills = Array.isArray(instance.skills) ? instance.skills : [];
+  instance.lore = instance.lore || "";
+  instance.flawDesc = instance.flawDesc || "";
+
+  const targetLevel = Math.max(1, options.level ?? 1);
+  for (let lvl = 1; lvl < targetLevel; lvl += 1) {
+    instance.level += 1;
+    instance.expToNext = Math.floor(instance.expToNext * 1.25);
+    instance.atk += 3;
+    instance.def += 2;
+    instance.maxHp += 10;
+    instance.hp = instance.maxHp;
+  }
+
+  if (typeof options.loyalty === "number") {
+    instance.loyalty = Math.max(0, Math.min(100, options.loyalty));
+  }
+  if (typeof options.hpRatio === "number") {
+    instance.hp = Math.max(1, Math.round(instance.maxHp * options.hpRatio));
+  }
+
   instance.quality = getGeneralQuality(instance);
   return instance;
 }
@@ -34,15 +59,41 @@ export function drawGeneralFromPool(pool) {
   return createGeneralInstance(picked);
 }
 
+/** Pick an unowned general template for an enemy encounter without removing it yet. */
+export function pickEncounterGeneralTemplate(territory = 5, preferElite = false) {
+  const allowElite = preferElite || territory >= 10;
+  const candidates = allowElite
+    ? [...warriorPool, ...eliteWarriorPool]
+    : [...warriorPool];
+
+  if (candidates.length === 0) {
+    if (eliteWarriorPool.length > 0) return weightedRandom(eliteWarriorPool);
+    return null;
+  }
+
+  if (preferElite && eliteWarriorPool.length > 0) {
+    return weightedRandom(eliteWarriorPool);
+  }
+
+  return weightedRandom(candidates);
+}
+
+/** Remove a general from draw pools once captured or recruited. */
+export function removeGeneralFromPools(name) {
+  for (const pool of [warriorPool, eliteWarriorPool]) {
+    const idx = pool.findIndex((g) => g.name === name);
+    if (idx >= 0) pool.splice(idx, 1);
+  }
+}
+
 /** Backfill missing fields on generals loaded from older saves. */
 export function normalizeGeneral(general) {
-  const template =
-    findOriginal(general.name, eliteTemplatesSource) ||
-    findOriginal(general.name, normalTemplatesSource);
+  const template = findTemplateByName(general.name);
 
   const merged = {
     id: general.id ?? template?.id,
     name: general.name,
+    faction: general.faction ?? template?.faction ?? "qun",
     atk: general.atk ?? template?.atk ?? 10,
     hp: general.hp ?? template?.hp ?? 50,
     maxHp: general.maxHp ?? template?.maxHp ?? 50,
@@ -52,6 +103,8 @@ export function normalizeGeneral(general) {
     exp: general.exp ?? template?.exp ?? 0,
     expToNext: general.expToNext ?? template?.expToNext ?? 100,
     upgrades: general.upgrades || { times: 0 },
+    lore: general.lore ?? template?.lore ?? "",
+    flawDesc: general.flawDesc ?? template?.flawDesc ?? "",
     skills: Array.isArray(general.skills) && general.skills.length > 0
       ? general.skills
       : structuredClone(template?.skills || [])
@@ -76,7 +129,7 @@ export function syncPoolsWithGenerals(generals) {
 export function returnGeneralToPool(general) {
   if (!general) return;
 
-  if (general.skills && general.skills.length > 0) {
+  if (findOriginal(general.name, eliteTemplatesSource)) {
     const original = findOriginal(general.name, eliteTemplatesSource);
     if (original && !eliteWarriorPool.some((g) => g.name === general.name)) {
       eliteWarriorPool.push(structuredClone(original));

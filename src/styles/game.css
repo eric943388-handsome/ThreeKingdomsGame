@@ -555,6 +555,108 @@ h1 {
   gap: 12px;
 }
 
+#warPreBattle {
+  display: grid;
+  gap: 12px;
+}
+
+#warBattleControls {
+  display: grid;
+  gap: 12px;
+}
+
+.battle-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.command-tactic.command-scene {
+  background: linear-gradient(160deg, rgba(168, 92, 24, 0.86), rgba(44, 20, 8, 0.92));
+  border-color: rgba(242, 179, 92, 0.72);
+}
+
+.command-retreat.command-scene {
+  background: linear-gradient(160deg, rgba(58, 52, 48, 0.84), rgba(22, 18, 16, 0.92));
+  border-color: rgba(217, 199, 162, 0.45);
+}
+
+.battle-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.battle-intent-box {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(157, 43, 36, 0.25);
+  border: 1px solid rgba(232, 140, 128, 0.45);
+  font-size: 13px;
+  color: #ffd7cf;
+}
+
+.battle-turn-logs {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.35);
+  font-size: 13px;
+  color: var(--paper);
+  white-space: pre-wrap;
+  line-height: 1.45;
+}
+
+.lore-tag-list {
+  margin-top: 8px;
+  display: grid;
+  gap: 4px;
+}
+
+.lore-tag {
+  font-size: 12px;
+  color: #ffd992;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(230, 194, 122, 0.12);
+  border: 1px solid rgba(230, 194, 122, 0.3);
+}
+
+.faction-mark {
+  font-size: 12px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(230, 194, 122, 0.16);
+  color: var(--gold);
+  border: 1px solid rgba(230, 194, 122, 0.4);
+}
+
+.card-flaw {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: #efb2a8;
+  line-height: 1.35;
+}
+
+.gm-lore {
+  font-size: 13px;
+  color: #5b4031;
+  margin: 6px 0 10px;
+  line-height: 1.45;
+}
+
+.gm-flaw {
+  font-size: 13px;
+  color: #8b2019;
+  margin: 10px 0 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(157, 43, 36, 0.12);
+}
+
 .interior-scene-war {
   min-height: 540px;
 }
@@ -586,6 +688,98 @@ h1 {
   background: rgba(20, 10, 8, 0.82);
   border: 1px solid rgba(230, 194, 122, 0.45);
   backdrop-filter: blur(6px);
+}
+
+.buff-summary-box {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(230, 194, 122, 0.1);
+  border: 1px solid rgba(230, 194, 122, 0.35);
+  font-size: 13px;
+  color: var(--paper);
+}
+
+.strategist-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.strategist-card {
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(114, 189, 212, 0.55);
+  background: linear-gradient(180deg, rgba(28, 52, 66, 0.9), rgba(14, 24, 32, 0.94));
+  display: grid;
+  gap: 6px;
+  text-align: left;
+}
+
+.strategist-card strong {
+  font-family: "ZCOOL XiaoWei", "KaiTi", serif;
+  font-size: 24px;
+  color: #f4e7cb;
+}
+
+.strategist-role {
+  font-size: 12px;
+  color: #96daf0;
+}
+
+.strategist-effect {
+  margin: 0;
+  font-size: 13px;
+  color: var(--paper);
+  line-height: 1.4;
+}
+
+.strategist-story {
+  margin: 0;
+  font-size: 12px;
+  color: #f0be96;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.25);
+  line-height: 1.35;
+}
+
+.ambush-banner {
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(186, 40, 32, 0.38);
+  border: 1px solid rgba(255, 160, 140, 0.7);
+  color: #ffe2dc;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.raid-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.raid-btn {
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-weight: 700;
+  color: #f8ead8;
+}
+
+.raid-defend {
+  background: #3d5a45;
+}
+
+.raid-push {
+  background: #8f241c;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 /* --- 內景頁面共用 --- */
@@ -1046,5 +1240,6 @@ body.action-mode-active .subtab-group {
   .war-fab span { font-size: 13px; }
   .interior-scene { aspect-ratio: auto; min-height: 460px; }
   .interior-shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .battle-actions-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .scene-title { text-align: left; }
 }

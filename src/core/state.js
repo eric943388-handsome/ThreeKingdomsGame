@@ -1,4 +1,5 @@
 import { resetWarriorPools } from "../data/warriors.js";
+import { resetStrategistPool } from "../data/strategists.js";
 
 export const state = {
   gold: 700,
@@ -8,10 +9,14 @@ export const state = {
   defense: 10,
   territory: 5,
   generals: [],
+  strategists: [],
   hpPacks: 0,
   loyaltyPacks: 0,
   expPacks: 0,
   currentEnemy: null,
+  battle: null,
+  pendingRaid: null,
+  battlesFought: 0,
   activeGeneral: null,
   eliteScrolls: 0,
   claimedTributes: new Set(),
@@ -28,10 +33,14 @@ export function resetGame() {
   state.defense = 10;
   state.territory = 5;
   state.generals = [];
+  state.strategists = [];
   state.hpPacks = 0;
   state.loyaltyPacks = 0;
   state.expPacks = 0;
   state.currentEnemy = null;
+  state.battle = null;
+  state.pendingRaid = null;
+  state.battlesFought = 0;
   state.activeGeneral = null;
   state.eliteScrolls = 0;
   state.claimedTributes = new Set();
@@ -39,4 +48,5 @@ export function resetGame() {
   state.selectedCount = 1;
   state.actionMode = false;
   resetWarriorPools();
+  resetStrategistPool();
 }

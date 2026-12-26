@@ -40,14 +40,13 @@ export function showIntro() {
   modal.onclick = null;
   modal.style.display = "flex";
   countdown.textContent = "";
-  typeWriter(msg, `戰鬥規則
+  typeWriter(msg, `征戰軍令
 
-1. 攻擊 >= 敵方防禦 → 勝利
-2. 每場戰鬥會消耗兵力
-3. 敵人攻擊會造成損失
-4. 武將會一起參戰
-5. 忠誠太低會叛逃
-6. 目標：統一50城`, 15);
+1. 戰鬥採多回合戰術對決（無即時操作，隨時存檔接續）
+2. 觀察敵軍意圖，靈活運用「猛攻 / 堅守 / 火計 / 撤退」
+3. 沙場擊敗敵方名將可直接收服，等級符合當前城數
+4. 名將各有演義宿命與缺點，善用金錢配給補包與封侯令
+5. 目標：統一 50 城`, 15);
 
   btn.style.display = "inline-block";
   btn.textContent = "開始遊戲";
@@ -97,19 +96,40 @@ export function showGameOverModal(message, isGameOver = true) {
   }, 1000);
 }
 
+const FACTION_LABEL = {
+  wei: "魏",
+  shu: "蜀",
+  wu: "吳",
+  qun: "群雄"
+};
+
 export function showGeneralModal(general) {
   if (!general) return;
 
   const modal = document.getElementById("generalModal");
   if (!modal) return;
 
+  const factionEl = document.getElementById("gmFaction");
+  if (factionEl) {
+    factionEl.textContent = `${FACTION_LABEL[general.faction] || "群雄"} · 武將列傳`;
+  }
   document.getElementById("gmName").textContent = general.name;
   document.getElementById("gmLevel").textContent =
     `Lv.${general.level ?? 1}  EXP ${general.exp ?? 0}/${general.expToNext ?? 100}`;
   document.getElementById("gmStats").textContent =
-    `HP ${general.hp ?? 0}/${general.maxHp ?? 0}    攻 ${general.atk ?? 0}    防 ${general.def ?? 0}`;
+    `HP ${general.hp ?? 0}/${general.maxHp ?? 0}    攻 ${general.atk ?? 0}    防 ${general.def ?? 0}    忠 ${general.loyalty ?? 0}`;
+
+  const loreEl = document.getElementById("gmLore");
+  if (loreEl) loreEl.textContent = general.lore || "";
+
+  const flawEl = document.getElementById("gmFlaw");
+  if (flawEl) {
+    flawEl.textContent = general.flawDesc ? `弱點與宿命：${general.flawDesc}` : "";
+    flawEl.hidden = !general.flawDesc;
+  }
+
   document.getElementById("gmUpgrade").textContent =
-    `升級次數 ${general.upgrades?.times || 0}（下次升級需 ${getUpgradeCost(general)} 個經驗禮包）`;
+    `升階次數 ${general.upgrades?.times || 0}（下次升階需 ${getUpgradeCost(general)} 個經驗禮包）`;
 
   const skillBox = document.getElementById("gmSkills");
   if (!general.skills || general.skills.length === 0) {

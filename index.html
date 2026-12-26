@@ -183,16 +183,40 @@
             </div>
 
             <div class="interior-war-bottom">
-              <div id="enemy" class="enemy-banner enemy-banner-scene"></div>
-              <div class="action-grid interior-castle-grid">
-                <button id="btnFind" class="command command-scene" type="button">
-                  <span>偵察敵軍</span>
-                  <small>花費 20 金</small>
-                </button>
-                <button id="btnAttack" class="command command-scene command-war" type="button">
-                  <span>攻打</span>
-                  <small>以目前兵力與出戰武將決戰</small>
-                </button>
+              <div id="warPreBattle">
+                <div id="enemy" class="enemy-banner enemy-banner-scene"></div>
+                <div class="action-grid interior-castle-grid">
+                  <button id="btnFind" class="command command-scene" type="button">
+                    <span>偵察敵軍</span>
+                    <small>花費 20 金（有機會遭遇敵將）</small>
+                  </button>
+                  <button id="btnAttack" class="command command-scene command-war" type="button">
+                    <span>開戰出征</span>
+                    <small>進入多回合戰術對決</small>
+                  </button>
+                </div>
+              </div>
+
+              <div id="warBattleControls" hidden>
+                <div id="battleStatusBox" class="enemy-banner enemy-banner-scene"></div>
+                <div class="battle-actions-grid">
+                  <button class="command command-scene command-war" data-battle-action="attack" type="button">
+                    <span>猛攻</span>
+                    <small>正面交鋒，累積戰意</small>
+                  </button>
+                  <button class="command command-scene" data-battle-action="defend" type="button">
+                    <span>堅守反擊</span>
+                    <small>減傷 60% 並反擊蓄勢</small>
+                  </button>
+                  <button id="btnTactic" class="command command-scene command-tactic" data-battle-action="tactic" type="button">
+                    <span>火計奇襲</span>
+                    <small>耗 15 糧破甲，打斷蓄力</small>
+                  </button>
+                  <button id="btnRetreat" class="command command-scene command-retreat" data-battle-action="retreat" type="button">
+                    <span>鳴金撤退</span>
+                    <small>保存戰力撤離（不掉城）</small>
+                  </button>
+                </div>
               </div>
 
               <!-- 出征英雄快捷列：直接按補包或封侯令 -->
@@ -248,6 +272,7 @@
             <button class="btn-back" data-open-page="streetPage" type="button">← 返回三國大街</button>
             <div class="subtab-group" role="tablist" aria-label="帳下與庫存">
               <button id="subtabGenerals" class="subtab-btn is-active" data-subtab="generals" type="button">帳下武將</button>
+              <button id="subtabStrategists" class="subtab-btn" data-subtab="strategists" type="button">軍師幕僚</button>
               <button id="subtabInventory" class="subtab-btn" data-subtab="inventory" type="button">庫存行囊</button>
             </div>
           </div>
@@ -275,6 +300,15 @@
             </div>
 
             <div id="generalsList"></div>
+          </div>
+
+          <div id="strategistsSection" hidden>
+            <header class="panel-head">
+              <p>幕府謀士 · 被動自動生效（不可出戰／不可使用道具）</p>
+              <h2>軍師幕僚</h2>
+            </header>
+            <div id="strategistBuffSummary" class="buff-summary-box"></div>
+            <div id="strategistsList" class="strategist-grid"></div>
           </div>
 
           <div id="inventorySection" hidden>
@@ -317,13 +351,27 @@
 
   <div id="generalModal" class="modal">
     <div class="modal-box">
-      <p class="edict-kicker">武將名冊</p>
+      <p id="gmFaction" class="edict-kicker">武將名冊</p>
       <h3 id="gmName"></h3>
       <p id="gmLevel"></p>
       <p id="gmStats"></p>
+      <p id="gmLore" class="gm-lore"></p>
       <div id="gmSkills"></div>
+      <p id="gmFlaw" class="gm-flaw"></p>
       <p id="gmUpgrade"></p>
       <button id="closeGeneralModal" type="button">關閉</button>
+    </div>
+  </div>
+
+  <div id="raidModal" class="modal">
+    <div class="modal-box">
+      <p class="edict-kicker">主城急報 · 偷襲警報</p>
+      <h3 id="raidTitle">敵軍偷家</h3>
+      <p id="raidMessage"></p>
+      <div class="raid-actions">
+        <button id="btnRaidDefend" class="raid-btn raid-defend" type="button">回防主城（損兵 15%）</button>
+        <button id="btnRaidPush" class="raid-btn raid-push" type="button">繼續攻打（可能失守扣 15% 防）</button>
+      </div>
     </div>
   </div>
 

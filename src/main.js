@@ -1,5 +1,5 @@
 import { recruit } from "./systems/recruit.js";
-import { findEnemy, attackEnemy } from "./systems/war.js";
+import { findEnemy, startBattle, battleAction, resolveRaidChoice } from "./systems/war.js";
 import { updateUI, showPage, showProfileTab } from "./ui/render.js";
 import { showIntro, showGeneralModal, exitActionMode } from "./ui/modals.js";
 import { state, resetGame } from "./core/state.js";
@@ -25,19 +25,15 @@ function initApp() {
   initActionBar();
   initWarHeroPanel();
   showProfileTab("generals");
-  showPage("streetPage");
-
-  document.getElementById("btnResetGame")?.addEventListener("click", () => {
-    if (!confirm("確定要重啟遊戲？所有進度會消失！")) return;
-    clearSave();
-    resetGame();
-    showProfileTab("generals");
-    showPage("streetPage");
-    updateUI("遊戲已重啟！");
-  });
 
   const loaded = loadGame();
-  updateUI(loaded ? "已載入存檔！" : "開始你的三國之旅！");
+  if (loaded && (state.battle || state.pendingRaid)) {
+    showPage("warPage");
+    updateUI(state.pendingRaid ? "主城正遭偷襲，請先抉擇！" : "已接續上次未完成的戰局！");
+  } else {
+    showPage("streetPage");
+    updateUI(loaded ? "已載入存檔！" : "開始你的三國之旅！");
+  }
   if (!loaded) showIntro();
 }
 
@@ -46,11 +42,19 @@ function initNavigation() {
     const trigger = event.target.closest("[data-open-page]");
     if (!trigger) return;
     if (state.actionMode) return;
+    if (state.battle?.isAmbush) {
+      updateUI("遭逢埋伏，退路已斷！無法返回大街！");
+      return;
+    }
     showPage(trigger.dataset.openPage);
   });
 
   document.getElementById("btnProfile")?.addEventListener("click", () => {
     if (state.actionMode) return;
+    if (state.battle?.isAmbush) {
+      updateUI("遭逢埋伏，退路已斷！無法開啟帳下！");
+      return;
+    }
     showPage("profilePage");
   });
 
@@ -72,7 +76,7 @@ function initActions() {
   bindMessage("btnRecruit", recruit);
   bindMessage("btnEliteRecruit", useEliteScroll);
   bindMessage("btnFind", findEnemy);
-  bindMessage("btnAttack", attackEnemy);
+  bindMessage("btnAttack", startBattle);
   bindMessage("btnDevelopAtk", developAtk);
   bindMessage("btnDevelopDef", developDef);
   bindMessage("btnBuyFood", buyFood);
@@ -81,10 +85,33 @@ function initActions() {
   bindMessage("btnBuyLoyaltyPack", buyLoyaltyPack);
   bindMessage("btnBuyExpPack", buyExpPack);
 
+  document.getElementById("warBattleControls")?.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-battle-action]");
+    if (!btn) return;
+    updateUI(battleAction(btn.dataset.battleAction));
+  });
+
+  document.getElementById("btnRaidDefend")?.addEventListener("click", () => {
+    updateUI(resolveRaidChoice("defend"));
+  });
+
+  document.getElementById("btnRaidPush")?.addEventListener("click", () => {
+    updateUI(resolveRaidChoice("push"));
+  });
+
   document.getElementById("topItems")?.addEventListener("click", (event) => {
     const type = event.target.dataset.sell;
     if (!type) return;
     updateUI(sellItem(type));
+  });
+
+  document.getElementById("btnResetGame")?.addEventListener("click", () => {
+    if (!confirm("確定要重啟遊戲？所有進度會消失！")) return;
+    clearSave();
+    resetGame();
+    showProfileTab("generals");
+    showPage("streetPage");
+    updateUI("遊戲已重啟！");
   });
 }
 
@@ -126,10 +153,18 @@ function initGenerals() {
 
     const btn = event.target.closest("button");
     if (btn?.classList.contains("btn-active")) {
+      if (state.battle) {
+        updateUI("戰鬥進行中無法更換出戰武將（請先撤退或完成本場戰鬥）");
+        return;
+      }
       updateUI(setActiveGeneral(index));
       return;
     }
     if (btn?.classList.contains("btn-sell")) {
+      if (state.battle && state.activeGeneral === state.generals[index]) {
+        updateUI("出戰中的武將無法在戰鬥中途出售！");
+        return;
+      }
       updateUI(sellGeneral(index));
       return;
     }

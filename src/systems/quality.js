@@ -1,8 +1,15 @@
+import { eliteTemplatesSource } from "../data/warriors.js";
+
+const eliteNames = new Set(eliteTemplatesSource.map((entry) => entry.name));
+
+export function isEliteGeneral(g) {
+  return Boolean(g?.name && eliteNames.has(g.name));
+}
+
 export function getGeneralQuality(g) {
   const upgrades = g.upgrades?.times || 0;
-  const isElite = g.skills && g.skills.length > 0;
 
-  if (isElite) {
+  if (isEliteGeneral(g)) {
     if (upgrades >= 5) return "gold";
     return "purple";
   }
