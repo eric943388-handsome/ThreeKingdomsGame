@@ -2,9 +2,8 @@ const MUTE_KEY = "threeKingdomAudioMuted";
 
 let audioCtx = null;
 let noiseBuffer = null;
-let bgmTimer = null;
-let bgmStep = 0;
 let currentMode = "peace";
+let bgmStarted = false;
 let muted = readMutePref();
 
 function readMutePref() {
@@ -38,6 +37,76 @@ function getNoiseBuffer() {
   return noiseBuffer;
 }
 
+function getBgmTracks() {
+  if (typeof document === "undefined") return { peace: null, battle: null };
+  return {
+    peace: document.getElementById("bgmPeace"),
+    battle: document.getElementById("bgmBattle")
+  };
+}
+
+function syncBgmPlayback() {
+  const { peace, battle } = getBgmTracks();
+  if (!peace && !battle) return;
+
+  if (muted || !bgmStarted) {
+    peace?.pause();
+    battle?.pause();
+    return;
+  }
+
+  const useBattle = currentMode === "battle" || currentMode === "raid" || currentMode === "ambush";
+  const active = useBattle ? battle : peace;
+  const inactive = useBattle ? peace : battle;
+
+  if (inactive) {
+    inactive.pause();
+  }
+  if (active) {
+    active.volume = 0.48;
+    active.playbackRate = currentMode === "raid" || currentMode === "ambush" ? 1.06 : 1.0;
+    if (active.paused) {
+      active.play().catch(() => {});
+    }
+  }
+}
+
+export function isAudioMuted() {
+  return muted;
+}
+
+export function startBgm(mode = currentMode) {
+  currentMode = mode || "peace";
+  bgmStarted = true;
+  syncBgmPlayback();
+}
+
+export function setBgmMode(mode) {
+  const next = mode || "peace";
+  if (next === currentMode) return;
+  currentMode = next;
+  if (bgmStarted) {
+    syncBgmPlayback();
+  }
+}
+
+export function stopBgm() {
+  bgmStarted = false;
+  syncBgmPlayback();
+}
+
+export function toggleAudioMute() {
+  muted = !muted;
+  if (typeof localStorage !== "undefined") {
+    localStorage.setItem(MUTE_KEY, muted ? "1" : "0");
+  }
+  if (!muted) {
+    bgmStarted = true;
+  }
+  syncBgmPlayback();
+  return muted;
+}
+
 function playTone(freq, startOffset, duration, type = "triangle", gainPeak = 0.14) {
   if (muted || !freq) return;
   const ctx = getAudioContext();
@@ -59,12 +128,6 @@ function playTone(freq, startOffset, duration, type = "triangle", gainPeak = 0.1
   osc.stop(now + duration + 0.02);
 }
 
-function playPluck(freq, duration = 0.75, gainPeak = 0.045, type = "triangle") {
-  if (muted || !freq) return;
-  playTone(freq, 0, duration, type, gainPeak);
-  playTone(freq * 2, 0, duration * 0.45, "sine", gainPeak * 0.25);
-}
-
 /** Heavy Chinese leather war drum: deep body thud + tight drumhead snap. */
 export function playWarDrum(gainPeak = 0.16, startFreq = 118, delay = 0) {
   if (muted) return;
@@ -74,7 +137,6 @@ export function playWarDrum(gainPeak = 0.16, startFreq = 118, delay = 0) {
 
   const now = ctx.currentTime + delay;
 
-  // Deep drum body
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
   osc.type = "sine";
@@ -89,7 +151,6 @@ export function playWarDrum(gainPeak = 0.16, startFreq = 118, delay = 0) {
   osc.start(now);
   osc.stop(now + 0.28);
 
-  // Leather skin transient slap
   if (nb) {
     const src = ctx.createBufferSource();
     src.buffer = nb;
@@ -152,20 +213,17 @@ export function playBattleCry(gainPeak = 0.11, delay = 0) {
   const nb = getNoiseBuffer();
   if (!ctx || !nb) return;
 
-  // Staggered 3-voice crowd swell
   [0, 0.04, 0.085].forEach((offset, idx) => {
     const now = ctx.currentTime + delay + offset;
     const src = ctx.createBufferSource();
     src.buffer = nb;
 
-    // Vocal formant 1 ("Ah / Sha" chest resonance)
     const f1 = ctx.createBiquadFilter();
     f1.type = "bandpass";
     f1.frequency.setValueAtTime(760 + idx * 55, now);
     f1.frequency.exponentialRampToValueAtTime(520 + idx * 40, now + 0.52);
     f1.Q.setValueAtTime(3.2, now);
 
-    // Vocal formant 2 (bright shout edge)
     const f2 = ctx.createBiquadFilter();
     f2.type = "bandpass";
     f2.frequency.setValueAtTime(1320 + idx * 90, now);
@@ -185,165 +243,7 @@ export function playBattleCry(gainPeak = 0.11, delay = 0) {
 
     src.start(now);
     src.stop(now + 0.58);
-
-    // Subtle low raspy vocal cord undertone
-    const osc = ctx.createOscillator();
-    const og = ctx.createGain();
-    osc.type = "sawtooth";
-    osc.frequency.setValueAtTime(165 + idx * 14, now);
-    osc.frequency.exponentialRampToValueAtTime(118 + idx * 8, now + 0.48);
-    og.gain.setValueAtTime(0.0001, now);
-    og.gain.linearRampToValueAtTime(gainPeak * 0.14, now + 0.07);
-    og.gain.exponentialRampToValueAtTime(0.0001, now + 0.48);
-    osc.connect(og);
-    og.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.5);
   });
-}
-
-const BGM_TRACKS = {
-  peace: {
-    tempoMs: 540,
-    melody: [
-      587.33, 0, 659.25, 739.99, 880.0, 739.99, 659.25, 587.33,
-      440.0, 0, 587.33, 659.25, 587.33, 493.88, 440.0, 0,
-      587.33, 739.99, 880.0, 987.77, 880.0, 739.99, 659.25, 0,
-      739.99, 659.25, 587.33, 493.88, 440.0, 0, 587.33, 0
-    ],
-    bass: [
-      146.83, 0, 0, 0, 220.0, 0, 0, 0,
-      110.0, 0, 0, 0, 146.83, 0, 0, 0,
-      146.83, 0, 0, 0, 196.0, 0, 0, 0,
-      110.0, 0, 0, 0, 146.83, 0, 0, 0
-    ],
-    drumPattern: null,
-    gongSteps: null,
-    crySteps: null,
-    gain: 0.042
-  },
-  battle: {
-    tempoMs: 250,
-    melody: [
-      440.0, 587.33, 659.25, 587.33, 880.0, 0, 739.99, 659.25,
-      587.33, 659.25, 739.99, 880.0, 987.77, 880.0, 739.99, 0,
-      880.0, 987.77, 1174.66, 987.77, 880.0, 739.99, 659.25, 587.33,
-      659.25, 739.99, 880.0, 659.25, 587.33, 0, 440.0, 0
-    ],
-    bass: [
-      146.83, 0, 146.83, 0, 220.0, 0, 220.0, 0,
-      164.81, 0, 164.81, 0, 220.0, 0, 196.0, 0,
-      146.83, 0, 146.83, 0, 196.0, 0, 196.0, 0,
-      110.0, 0, 146.83, 0, 220.0, 0, 146.83, 0
-    ],
-    // Driving war drum rhythm: heavy downbeats + double-tap war march
-    drumPattern: [1, 0, 0.7, 0, 1, 0.55, 0.85, 0, 1, 0, 0.7, 0, 1, 0.6, 0.9, 0.5],
-    gongSteps: new Set([0, 16]),
-    crySteps: new Set([8, 24]),
-    gain: 0.04
-  },
-  raid: {
-    tempoMs: 220,
-    melody: [
-      659.25, 0, 880.0, 0, 659.25, 783.99, 880.0, 0,
-      587.33, 0, 880.0, 0, 698.46, 659.25, 587.33, 0
-    ],
-    bass: [
-      146.83, 146.83, 0, 146.83, 164.81, 0, 174.61, 0,
-      146.83, 146.83, 0, 146.83, 130.81, 0, 146.83, 0
-    ],
-    drumPattern: [1, 0.6, 0, 0.8, 1, 0, 0.7, 0.5],
-    gongSteps: new Set([0]),
-    crySteps: new Set([8]),
-    gain: 0.042
-  },
-  ambush: {
-    tempoMs: 235,
-    melody: [
-      329.63, 0, 440.0, 493.88, 523.25, 493.88, 440.0, 0,
-      392.0, 0, 440.0, 523.25, 587.33, 523.25, 493.88, 0,
-      329.63, 440.0, 523.25, 659.25, 587.33, 523.25, 493.88, 440.0,
-      392.0, 349.23, 329.63, 0, 293.66, 0, 329.63, 0
-    ],
-    bass: [
-      110.0, 0, 110.0, 0, 130.81, 0, 123.47, 0,
-      98.0, 0, 110.0, 0, 146.83, 0, 123.47, 0,
-      110.0, 0, 130.81, 0, 146.83, 0, 130.81, 0,
-      98.0, 0, 87.31, 0, 82.41, 0, 110.0, 0
-    ],
-    drumPattern: [1, 0.5, 0.85, 0, 1, 0.6, 0.9, 0.4],
-    gongSteps: new Set([0, 16]),
-    crySteps: new Set([4, 20]),
-    gain: 0.042
-  }
-};
-
-export function isAudioMuted() {
-  return muted;
-}
-
-export function startBgm(mode = currentMode) {
-  currentMode = BGM_TRACKS[mode] ? mode : "peace";
-  if (muted || typeof window === "undefined") return;
-  const ctx = getAudioContext();
-  if (!ctx) return;
-
-  stopBgm();
-  const track = BGM_TRACKS[currentMode];
-  bgmStep = 0;
-
-  bgmTimer = window.setInterval(() => {
-    if (muted) return;
-    const idx = bgmStep % track.melody.length;
-    const note = track.melody[idx];
-    const bass = track.bass[idx];
-    if (note) playPluck(note, currentMode === "peace" ? 0.72 : 0.34, track.gain);
-    if (bass) playPluck(bass, 0.52, track.gain * 0.85, "sine");
-
-    if (track.drumPattern) {
-      const drumHit = track.drumPattern[idx % track.drumPattern.length];
-      if (drumHit > 0) {
-        playWarDrum(0.11 * drumHit, currentMode === "raid" ? 138 : 112);
-      }
-    }
-    if (track.gongSteps?.has(idx)) {
-      playGong(0.055, currentMode === "ambush" ? 155 : 185);
-    }
-    if (track.crySteps?.has(idx)) {
-      playBattleCry(0.075);
-    }
-
-    bgmStep = (bgmStep + 1) % track.melody.length;
-  }, track.tempoMs);
-}
-
-export function setBgmMode(mode) {
-  const next = BGM_TRACKS[mode] ? mode : "peace";
-  if (next === currentMode && bgmTimer !== null) return;
-  currentMode = next;
-  if (!muted && bgmTimer !== null) {
-    startBgm(currentMode);
-  }
-}
-
-export function stopBgm() {
-  if (bgmTimer !== null && typeof window !== "undefined") {
-    window.clearInterval(bgmTimer);
-    bgmTimer = null;
-  }
-}
-
-export function toggleAudioMute() {
-  muted = !muted;
-  if (typeof localStorage !== "undefined") {
-    localStorage.setItem(MUTE_KEY, muted ? "1" : "0");
-  }
-  if (muted) {
-    stopBgm();
-  } else {
-    startBgm(currentMode);
-  }
-  return muted;
 }
 
 /** Opening gong + war cry when battle starts! */
@@ -351,7 +251,7 @@ export function playBattleStartSound() {
   if (muted) return;
   playGong(0.1, 185, 0);
   playWarDrum(0.18, 125, 0.04);
-  playBattleCry(0.11, 0.12);
+  playBattleCry(0.1, 0.12);
 }
 
 /** Crisp war drum + blade impact sound on combat turn. */
