@@ -19,7 +19,7 @@ import {
   getStrategistBuffs
 } from "./strategist.js";
 import { TACTICS, getTacticById } from "../data/tactics.js";
-import { playAttackSound, playVictorySound, playDefeatSound, playDefectionTheme } from "./audio.js";
+import { playAttackSound, playBattleStartSound, playVictorySound, playDefeatSound, playDefectionTheme } from "./audio.js";
 import { showGameOverModal } from "../ui/modals.js";
 
 export const INTENT_LABELS = {
@@ -309,6 +309,7 @@ export function startBattle(options = {}) {
     logs: initialLogs
   };
 
+  playBattleStartSound();
   return initialLogs[0].text;
 }
 
