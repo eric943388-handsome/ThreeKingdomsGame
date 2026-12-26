@@ -1,11 +1,15 @@
 import { state } from "../core/state.js";
 import { itemPool } from "./items.js";
 import { playButtonClickSound, playCoinSound } from "./audio.js";
+import { confirmLowGoldSpend } from "../core/utils.js";
 
 function buyItem(name, cost) {
   if (state.gold < cost) {
     playButtonClickSound();
     return "金幣不足！";
+  }
+  if (!confirmLowGoldSpend(state.gold, cost, `購買「${name}」`)) {
+    return `已取消購買 ${name}`;
   }
   state.gold -= cost;
 
@@ -13,7 +17,7 @@ function buyItem(name, cost) {
   if (!item) return "道具不存在！";
   const msg = item.apply();
   playCoinSound();
-  return `購買 ${name} 成功！(${msg})`;
+  return `購買 ${name} 成功！(${msg})${state.gold < 20 ? "｜⚠️ 剩餘金幣不足 20！" : ""}`;
 }
 
 export const buyFood = () => buyItem("糧食", 30);

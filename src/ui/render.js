@@ -2,7 +2,7 @@ import { state } from "../core/state.js";
 import { saveGame } from "../core/save.js";
 import { getDevelopAtkCost, getDevelopDefCost } from "../systems/develop.js";
 import { getUpgradeCost } from "../systems/items.js";
-import { INTENT_LABELS, getAvailableTactics } from "../systems/war.js";
+import { INTENT_LABELS, getAvailableTactics, getEnemyCombatSnapshot } from "../systems/war.js";
 import { evaluateEncounterLore } from "../systems/lore.js";
 import { getStrategistBuffs } from "../systems/strategist.js";
 import { getTacticById } from "../data/tactics.js";
@@ -333,9 +333,13 @@ function renderEnemy() {
   }
 
   const e = state.currentEnemy;
+  const snap = getEnemyCombatSnapshot(e, 1);
   const lore = evaluateEncounterLore(state.activeGeneral, e);
   const factionBadge = e.faction ? `<span class="faction-mark">${FACTION_LABEL[e.faction] || "群"}</span>` : "";
   const levelBadge = e.generalLevel ? `<span class="level-mark">Lv.${e.generalLevel} 有機會收服</span>` : "";
+  const skillHtml = snap.general?.skills?.length
+    ? `<div class="lore-tag-list">${snap.general.skills.map((s) => `<div class="lore-tag enemy-skill-tag">敵將技能【${s.name}】：${s.desc}</div>`).join("")}</div>`
+    : "";
   const loreHtml = lore.tags.length > 0
     ? `<div class="lore-tag-list">${lore.tags.map((t) => `<div class="lore-tag">${t}</div>`).join("")}</div>`
     : "";
@@ -347,10 +351,11 @@ function renderEnemy() {
     </div>
     <strong>${e.title}</strong>
     <div class="enemy-stats">
-      <span>兵血 <b>${e.maxHp}</b></span>
-      <span>攻擊 <b>${e.atk}</b></span>
-      <span>防禦 <b>${e.def}</b></span>
+      <span>兵力 <b>${snap.troops}</b></span>
+      <span>總戰力 <b>${snap.totalAtk}</b></span>
+      <span>防禦 <b>${snap.totalDef}</b></span>
     </div>
+    ${skillHtml}
     ${loreHtml}
   `;
 }
@@ -368,10 +373,20 @@ function renderBattle() {
   }
 
   const e = b.enemy;
-  const hpPct = Math.max(0, Math.min(100, Math.round((e.hp / Math.max(1, e.maxHp)) * 100)));
+  const snap = getEnemyCombatSnapshot(e, b.turn);
+  const playerMaxTroops = Math.max(1, b.startPlayerTroops ?? state.attack, state.attack);
+  const playerPct = Math.max(0, Math.min(100, Math.round((state.attack / playerMaxTroops) * 100)));
+  const enemyPct = Math.max(0, Math.min(100, Math.round((snap.troops / Math.max(1, snap.maxTroops)) * 100)));
+  const g = state.activeGeneral;
+  const playerPower = state.attack + (g ? g.atk : 0);
+  const playerDefDisplay = state.defense + (g ? (g.def ?? 0) : 0);
+
   const factionBadge = e.faction ? `<span class="faction-mark">${FACTION_LABEL[e.faction] || "群"}</span>` : "";
   const levelBadge = e.generalLevel ? `<span class="level-mark">Lv.${e.generalLevel}</span>` : "";
-  const lore = evaluateEncounterLore(state.activeGeneral, e);
+  const skillTag = snap.general?.skills?.[0]
+    ? `<span class="enemy-skill-pill" title="${snap.general.skills[0].desc}">技：${snap.general.skills[0].name}</span>`
+    : "";
+  const lore = evaluateEncounterLore(g, e);
   const loreHtml = lore.tags.length > 0
     ? `<div class="lore-tag-list">${lore.tags.map((t) => `<div class="lore-tag">${t}</div>`).join("")}</div>`
     : "";
@@ -379,17 +394,28 @@ function renderBattle() {
   box.innerHTML = `
     <div class="battle-head-row">
       <p class="enemy-kicker">第 ${b.turn} 回合 ・ 戰意 ${b.morale}/100</p>
-      <div>${factionBadge} ${levelBadge}</div>
+      <div>${factionBadge} ${levelBadge} ${skillTag}</div>
     </div>
     <strong>${e.title}</strong>
     ${b.isAmbush ? `<div class="ambush-banner">⚠️ 遭逢埋伏：退路已斷，無法撤退或返回大街！</div>` : ""}
-    <div class="stat-meter" style="margin: 6px 0 8px;">
-      <div class="stat-meter-top">
-        <span>敵軍戰力 HP（攻 ${e.atk} / 防 ${e.def}）</span>
-        <b>${e.hp} / ${e.maxHp}</b>
+    <div class="dual-troop-bars">
+      <div class="stat-meter troop-meter-player">
+        <div class="stat-meter-top">
+          <span>我方兵力（戰力 ${playerPower} / 防 ${playerDefDisplay}）</span>
+          <b>${state.attack} / ${playerMaxTroops}</b>
+        </div>
+        <div class="stat-meter-track">
+          <div class="stat-meter-fill-player" style="width:${playerPct}%"></div>
+        </div>
       </div>
-      <div class="stat-meter-track">
-        <div class="stat-meter-fill-hp" style="width:${hpPct}%"></div>
+      <div class="stat-meter troop-meter-enemy">
+        <div class="stat-meter-top">
+          <span>敵方兵力（戰力 ${snap.totalAtk} / 防 ${snap.totalDef}）</span>
+          <b>${snap.troops} / ${snap.maxTroops}</b>
+        </div>
+        <div class="stat-meter-track">
+          <div class="stat-meter-fill-hp" style="width:${enemyPct}%"></div>
+        </div>
       </div>
     </div>
     <div class="battle-intent-box">敵軍下回合意圖：<b>${INTENT_LABELS[b.intent] || b.intent}</b></div>

@@ -1749,3 +1749,41 @@ body.action-mode-active .subtab-group {
   padding: 9px 18px;
   font-weight: 700;
 }
+
+/* --- 雙兵力血條對峙 --- */
+.dual-troop-bars {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 8px 0;
+}
+
+.stat-meter-fill-player {
+  height: 100%;
+  background: linear-gradient(90deg, #2563eb, #38bdf8);
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.enemy-skill-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(185, 28, 28, 0.35);
+  border: 1px solid rgba(248, 113, 113, 0.65);
+  color: #fecaca;
+}
+
+.enemy-skill-tag {
+  background: rgba(127, 29, 29, 0.38);
+  border-color: rgba(248, 113, 113, 0.55);
+  color: #fee2e2;
+}
+
+@media (max-width: 800px) {
+  .dual-troop-bars {
+    grid-template-columns: 1fr;
+  }
+}

@@ -4,9 +4,13 @@ import { getRandomItem } from "./items.js";
 import { drawGeneralFromPool } from "./pool.js";
 import { playRecruitSound } from "./audio.js";
 import { showRecruitResultModal } from "../ui/modals.js";
+import { confirmLowGoldSpend } from "../core/utils.js";
 
 export function recruit() {
   if (state.gold < 100) return "金幣不足！";
+  if (!confirmLowGoldSpend(state.gold, 100, "普通招募")) {
+    return "已取消普通招募";
+  }
   state.gold -= 100;
 
   if (Math.random() < 0.3 && warriorPool.length > 0) {

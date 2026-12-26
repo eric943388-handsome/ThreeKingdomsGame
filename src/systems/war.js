@@ -1,5 +1,5 @@
 import { state } from "../core/state.js";
-import { randInt } from "../core/utils.js";
+import { confirmLowGoldSpend, randInt } from "../core/utils.js";
 import { getRandomItem } from "./items.js";
 import {
   createGeneralInstance,
@@ -40,25 +40,49 @@ function isMilestoneCity(territory) {
   return territory > 0 && (territory % 10 === 0 || territory === 49);
 }
 
+function calcTroopLoss(atk, def, mult = 1, defFactor = 1, armorPierce = 0) {
+  const effDef = Math.max(0, def * (1 - armorPierce));
+  const baseLoss = atk * 0.06;
+  const excessLoss = Math.max(0, atk - effDef) * 0.10;
+  return Math.max(1, Math.round((baseLoss + excessLoss) * mult * defFactor));
+}
+
+function getEnemyGeneral(enemy) {
+  if (!enemy?.general) return null;
+  return enemy.general;
+}
+
+export function getEnemyCombatSnapshot(enemy, turn = 1) {
+  if (!enemy) return { troops: 0, maxTroops: 0, totalAtk: 0, totalDef: 0, profile: getGeneralCombatProfile(null, turn) };
+  const troops = Math.max(0, enemy.troops ?? enemy.atk ?? 0);
+  const maxTroops = Math.max(1, enemy.maxTroops ?? enemy.maxHp ?? troops);
+  const eg = getEnemyGeneral(enemy);
+  const eProfile = getGeneralCombatProfile(eg, turn);
+  const baseDef = enemy.baseDef ?? enemy.def ?? 0;
+  const totalAtk = Math.round((troops + (eg ? eg.atk : 0)) * eProfile.atkMult);
+  const totalDef = Math.round((baseDef + (eg ? (eg.def ?? 0) : 0)) * eProfile.defMult);
+  return { troops, maxTroops, totalAtk, totalDef, profile: eProfile, general: eg };
+}
+
 function generateEnemyStats(territory = 5) {
-  let atkMin, atkMax, defMin, defMax, hpMin, hpMax;
+  let atkMin, atkMax, defMin, defMax;
 
   if (territory < 10) {
-    atkMin = 22; atkMax = 38; defMin = 18; defMax = 32; hpMin = 70; hpMax = 105;
+    atkMin = 22; atkMax = 38; defMin = 18; defMax = 32;
   } else if (territory < 20) {
-    atkMin = 42; atkMax = 68; defMin = 36; defMax = 60; hpMin = 120; hpMax = 175;
+    atkMin = 42; atkMax = 68; defMin = 36; defMax = 60;
   } else if (territory < 30) {
-    atkMin = 65; atkMax = 98; defMin = 56; defMax = 88; hpMin = 180; hpMax = 250;
+    atkMin = 65; atkMax = 98; defMin = 56; defMax = 88;
   } else if (territory < 40) {
     if (Math.random() < 0.5) {
-      atkMin = 85; atkMax = 145; defMin = 35; defMax = 65; hpMin = 220; hpMax = 300;
+      atkMin = 85; atkMax = 145; defMin = 35; defMax = 65;
     } else {
-      atkMin = 40; atkMax = 75; defMin = 80; defMax = 140; hpMin = 250; hpMax = 340;
+      atkMin = 40; atkMax = 75; defMin = 80; defMax = 140;
     }
   } else if (territory < 49) {
-    atkMin = 135; atkMax = 215; defMin = 120; defMax = 195; hpMin = 330; hpMax = 450;
+    atkMin = 135; atkMax = 215; defMin = 120; defMax = 195;
   } else {
-    atkMin = 210; atkMax = 290; defMin = 190; defMax = 270; hpMin = 480; hpMax = 600;
+    atkMin = 210; atkMax = 290; defMin = 190; defMax = 270;
   }
 
   const isBoss = isMilestoneCity(territory);
@@ -69,27 +93,30 @@ function generateEnemyStats(territory = 5) {
     generalTemplate = pickEncounterGeneralTemplate(territory, isBoss);
   }
 
-  let atk = randInt(atkMin, atkMax);
-  let def = randInt(defMin, defMax);
-  let maxHp = randInt(hpMin, hpMax);
+  const baseTroops = randInt(atkMin, atkMax);
+  const baseDef = randInt(defMin, defMax);
 
   if (generalTemplate) {
     const enemyLevel = 1 + Math.floor(territory / 4);
     const scale = isBoss ? 1.32 : 1.2;
-    atk = Math.round((atk + generalTemplate.atk * 0.45 + enemyLevel * 2) * scale);
-    def = Math.round((def + generalTemplate.def * 0.45 + enemyLevel * 1.5) * scale);
-    maxHp = Math.round((maxHp + generalTemplate.maxHp * 0.6 + enemyLevel * 12) * scale);
+    const troops = Math.round(baseTroops * scale);
+    const scaledDef = Math.round(baseDef * scale);
+    // Full symmetrical general instance (same stats & passive skills as player!)
+    const enemyGeneral = createGeneralInstance(generalTemplate, { level: enemyLevel });
 
     return {
       title: isBoss ? `守關主將・${generalTemplate.name}` : `敵將・${generalTemplate.name}`,
       generalName: generalTemplate.name,
       faction: generalTemplate.faction,
       generalLevel: enemyLevel,
+      general: enemyGeneral,
       isBoss,
-      atk,
-      def,
-      hp: maxHp,
-      maxHp
+      troops,
+      maxTroops: troops,
+      baseDef: scaledDef,
+      atk: troops + enemyGeneral.atk,
+      def: scaledDef + (enemyGeneral.def ?? 0),
+      atkDebuffMult: 1
     };
   }
 
@@ -98,11 +125,14 @@ function generateEnemyStats(territory = 5) {
     generalName: null,
     faction: null,
     generalLevel: null,
+    general: null,
     isBoss: false,
-    atk,
-    def,
-    hp: maxHp,
-    maxHp
+    troops: baseTroops,
+    maxTroops: baseTroops,
+    baseDef,
+    atk: baseTroops,
+    def: baseDef,
+    atkDebuffMult: 1
   };
 }
 
@@ -249,21 +279,25 @@ export function findEnemy() {
     return "";
   }
 
+  if (!confirmLowGoldSpend(state.gold, 20, "偵察敵軍")) {
+    return "已取消偵察敵軍";
+  }
   state.gold -= 20;
   state.lastBattleResult = null;
   state.currentEnemy = generateEnemyStats(state.territory);
+  const lowGoldNote = state.gold < 20 ? "｜⚠️ 剩餘金幣不足 20！" : "";
   if (state.currentEnemy.generalName) {
-    return `偵察回報：前方出現【${state.currentEnemy.title} (Lv.${state.currentEnemy.generalLevel})】！擊敗有機會收歸帳下！`;
+    return `偵察回報：前方出現【${state.currentEnemy.title} (Lv.${state.currentEnemy.generalLevel})】！擊敗有機會收歸帳下！${lowGoldNote}`;
   }
-  return "偵察完成！發現敵軍，花費金幣 20";
+  return `偵察完成！發現敵軍，花費金幣 20${lowGoldNote}`;
 }
 
 export function startBattle(options = {}) {
   if (state.battle) return "戰鬥已經開始！";
   if (state.pendingRaid) return "主城正遭偷襲，請先決定回防或繼續攻打！";
   if (!state.currentEnemy) return "請先偵察敵軍！";
-  if (state.attack <= 0 && !state.activeGeneral) {
-    return "兵力為 0 且無武將出戰，請先回將軍府募兵或指派武將！";
+  if (state.attack <= 0) {
+    return "我方兵力為 0，無法出戰！請先回將軍府募兵！";
   }
 
   const buffs = getStrategistBuffs();
@@ -284,6 +318,11 @@ export function startBattle(options = {}) {
   }
 
   const enemy = structuredClone(state.currentEnemy);
+  if (enemy.troops === undefined) {
+    enemy.troops = enemy.atk ?? 30;
+    enemy.maxTroops = enemy.troops;
+    enemy.baseDef = enemy.def ?? 20;
+  }
   const lore = evaluateEncounterLore(state.activeGeneral, enemy);
 
   // Random Event: 被埋伏 (Ambush — cannot retreat or return to street)
@@ -291,7 +330,7 @@ export function startBattle(options = {}) {
   const isAmbush = Math.random() < ambushChance;
 
   const initialLogs = [
-    { type: "event", text: `第 1 回合開戰！遭遇「${enemy.title}」(HP ${enemy.hp}/${enemy.maxHp})` },
+    { type: "event", text: `第 1 回合開戰！我軍 ${state.attack} 兵 vs 「${enemy.title}」${enemy.troops} 兵` },
     ...lore.tags.map((t) => ({ type: "event", text: t }))
   ];
   if (options.raidNote) initialLogs.unshift({ type: "enemy", text: options.raidNote });
@@ -304,6 +343,7 @@ export function startBattle(options = {}) {
     enemy,
     turn: 1,
     morale: 20,
+    startPlayerTroops: Math.max(1, state.attack),
     isAmbush,
     intent: rollNextIntent(null, Boolean(enemy.generalName)),
     logs: initialLogs
@@ -414,9 +454,8 @@ function finalizeBattleOutcome(win, retreated, turnLogs) {
   if (win) {
     playVictorySound();
     state.territory += 1;
-    const profile = getGeneralCombatProfile(state.activeGeneral, state.battle.turn);
-    const baseGold = 130 + Math.floor(state.territory * 1.5) + (enemy.generalName ? 80 : 0);
-    const goldEarned = Math.round(baseGold * (1 + profile.goldBonus + buffs.goldBonus));
+    // Fixed 100 gold reward per victory as requested
+    const goldEarned = 100;
     state.gold += goldEarned;
     summaryBadges.push("領土 +1", `+${goldEarned} 金`);
     turnLogs.push({ type: "capture", text: `🏆 大獲全勝！領土 +1（${state.territory}/50），獲得戰利 ${goldEarned} 金` });
@@ -531,6 +570,18 @@ export function battleAction(actionType, tacticId = null) {
     if (state.gold < selectedTactic.effGoldCost) {
       return `金幣不足！【${selectedTactic.name}】需要 ${selectedTactic.effGoldCost} 金幣`;
     }
+    if (
+      selectedTactic.effGoldCost > 0 &&
+      !confirmLowGoldSpend(state.gold, selectedTactic.effGoldCost, `計策「${selectedTactic.name}」`)
+    ) {
+      return `已取消施放【${selectedTactic.name}】`;
+    }
+  }
+
+  if (enemy.troops === undefined) {
+    enemy.troops = enemy.hp ?? enemy.atk ?? 30;
+    enemy.maxTroops = enemy.maxHp ?? enemy.troops;
+    enemy.baseDef = enemy.def ?? 20;
   }
 
   let playerAtk = state.attack + (g ? g.atk : 0);
@@ -538,27 +589,45 @@ export function battleAction(actionType, tacticId = null) {
   playerAtk = Math.round(playerAtk * profile.atkMult * lore.playerAtkMult * (1 + buffs.attackBonus));
   playerDef = Math.round(playerDef * profile.defMult * (1 + buffs.defMult));
 
-  const effEnemyAtk = Math.round(enemy.atk * lore.enemyAtkMult);
-  const effEnemyDef = Math.round(enemy.def * lore.enemyDefMult);
+  // Fully symmetrical enemy general stats & passive skills!
+  const eg = getEnemyGeneral(enemy);
+  const eProfile = getGeneralCombatProfile(eg, battle.turn);
+  const enemyDebuff = enemy.atkDebuffMult ?? 1;
+  const enemyBaseDef = enemy.baseDef ?? enemy.def ?? 0;
+  const enemyLowHpBonus = eg && enemy.troops < enemy.maxTroops * 0.55
+    ? (eg.skills || []).reduce((sum, s) => sum + (s.type === "passive" && s.effect?.target === "lowHpAtk" ? (s.effect.value || 0) : 0), 0)
+    : 0;
+  const effEnemyAtk = Math.round(
+    (enemy.troops + (eg ? eg.atk : 0)) * eProfile.atkMult * lore.enemyAtkMult * enemyDebuff
+  );
+  const effEnemyDef = Math.round(
+    (enemyBaseDef + (eg ? (eg.def ?? 0) : 0)) * eProfile.defMult * lore.enemyDefMult
+  );
   const activeEnemyDef = battle.intent === "guard" ? Math.round(effEnemyDef * 1.45) : effEnemyDef;
 
-  let enemyDmg = 0;
+  let enemyLoss = 0;
   let intentBroken = false;
   let turnShield = 0;
   let enemyTurnWeakFactor = 1.0;
 
   if (actionType === "attack") {
-    const rawAtk = playerAtk * (1 + profile.attackBonus);
-    enemyDmg = Math.max(12, Math.round(rawAtk - activeEnemyDef * (1 - profile.armorPierce) * 0.45));
-    enemy.hp = Math.max(0, enemy.hp - enemyDmg);
+    const atkMult = 1.25 * (1 + profile.attackBonus);
+    enemyLoss = calcTroopLoss(playerAtk, activeEnemyDef, atkMult, eProfile.damageTakenMult, profile.armorPierce);
+    enemy.troops = Math.max(0, enemy.troops - enemyLoss);
     battle.morale = Math.min(100, battle.morale + 18);
-    turnLogs.push({ type: "player", text: `第 ${battle.turn} 回合【猛攻】：對 ${enemy.title} 造成 ${enemyDmg} 傷害` });
+    turnLogs.push({
+      type: "player",
+      text: `第 ${battle.turn} 回合【猛攻】：擊潰敵軍 ${enemyLoss} 兵力（剩 ${enemy.troops}/${enemy.maxTroops}）`
+    });
   } else if (actionType === "defend") {
-    const counterBase = playerDef * 0.85 + playerAtk * 0.35;
-    enemyDmg = Math.max(8, Math.round(counterBase * (1 + profile.counterBonus)));
-    enemy.hp = Math.max(0, enemy.hp - enemyDmg);
+    const defendMult = 0.55 * (1 + profile.counterBonus);
+    enemyLoss = calcTroopLoss(playerAtk, activeEnemyDef, defendMult, eProfile.damageTakenMult, profile.armorPierce);
+    enemy.troops = Math.max(0, enemy.troops - enemyLoss);
     battle.morale = Math.min(100, battle.morale + 28);
-    turnLogs.push({ type: "player", text: `第 ${battle.turn} 回合【堅守反擊】：舉盾穩陣並反擊 ${enemyDmg} 傷害` });
+    turnLogs.push({
+      type: "player",
+      text: `第 ${battle.turn} 回合【堅守反擊】：舉盾穩陣並反擊敵軍 ${enemyLoss} 兵力（剩 ${enemy.troops}/${enemy.maxTroops}）`
+    });
   } else if (actionType === "tactic" && selectedTactic) {
     state.food -= selectedTactic.effFoodCost;
     state.gold -= selectedTactic.effGoldCost;
@@ -571,15 +640,15 @@ export function battleAction(actionType, tacticId = null) {
     const moraleBoost = battle.morale >= 50 ? 1.3 : 1.0;
     if (battle.morale >= 50) battle.morale -= 35;
 
-    const reflectBonus = selectedTactic.reflectEnemyAtk ? Math.round(effEnemyAtk * selectedTactic.reflectEnemyAtk) : 0;
-    const tacticScale = (selectedTactic.powerMult + profile.tacticBonus + buffs.tacticBonus) * moraleBoost;
-    const armorFactor = 1 - (selectedTactic.armorIgnore ?? 0.7);
-    enemyDmg = Math.max(15, Math.round((playerAtk + 16) * tacticScale + reflectBonus - activeEnemyDef * armorFactor));
-    enemy.hp = Math.max(0, enemy.hp - enemyDmg);
+    const reflectBonus = selectedTactic.reflectEnemyAtk ? Math.round(effEnemyAtk * selectedTactic.reflectEnemyAtk * 0.14) : 0;
+    const tacticScale = (selectedTactic.powerMult + profile.tacticBonus + buffs.tacticBonus) * 1.45 * moraleBoost;
+    const armorIgnore = selectedTactic.armorIgnore ?? 0.65;
+    enemyLoss = calcTroopLoss(playerAtk + 10, activeEnemyDef, tacticScale, eProfile.damageTakenMult, armorIgnore) + reflectBonus;
+    enemy.troops = Math.max(0, enemy.troops - enemyLoss);
 
     turnLogs.push({
       type: "player",
-      text: `第 ${battle.turn} 回合【${selectedTactic.name}】${costLabel}：對 ${enemy.title} 造成 ${enemyDmg} 傷害！`
+      text: `第 ${battle.turn} 回合【${selectedTactic.name}】${costLabel}：擊潰敵軍 ${enemyLoss} 兵力（剩 ${enemy.troops}/${enemy.maxTroops}）！`
     });
 
     if (selectedTactic.moraleGain) {
@@ -592,8 +661,8 @@ export function battleAction(actionType, tacticId = null) {
       turnLogs.push({ type: "player", text: `${g.name} 整軍回氣，回復 ${g.hp - beforeHp} HP` });
     }
     if (selectedTactic.permWeakenAtk) {
-      enemy.atk = Math.max(8, Math.round(enemy.atk * (1 - selectedTactic.permWeakenAtk)));
-      turnLogs.push({ type: "event", text: `敵軍軍心動搖，攻擊力永久降至 ${enemy.atk}！` });
+      enemy.atkDebuffMult = Math.max(0.4, (enemy.atkDebuffMult ?? 1) * (1 - selectedTactic.permWeakenAtk));
+      turnLogs.push({ type: "event", text: `敵軍軍心動搖，攻擊力永久下降 ${Math.round(selectedTactic.permWeakenAtk * 100)}%！` });
     }
     if (selectedTactic.weakenEnemyTurn) {
       enemyTurnWeakFactor = selectedTactic.weakenEnemyTurn;
@@ -606,13 +675,16 @@ export function battleAction(actionType, tacticId = null) {
       turnLogs.push({ type: "event", text: "🔥 計策奏效！成功中斷敵軍蓄力重擊！" });
     }
 
-    if (lore.charmDirectCapture && enemy.hp > 0 && (enemy.hp <= enemy.maxHp * 0.6 || Math.random() < 0.35)) {
-      enemy.hp = 0;
+    if (lore.charmDirectCapture && enemy.troops > 0 && (enemy.troops <= enemy.maxTroops * 0.6 || Math.random() < 0.35)) {
+      enemy.troops = 0;
       turnLogs.push({ type: "capture", text: "💃 貂蟬施展【連環美人計】，呂布當場棄械倒戈歸降！" });
     }
   }
 
-  if (enemy.hp <= 0) {
+  enemy.atk = effEnemyAtk;
+  enemy.def = effEnemyDef;
+
+  if (enemy.troops <= 0) {
     return finalizeBattleOutcome(true, false, turnLogs);
   }
 
@@ -624,7 +696,6 @@ export function battleAction(actionType, tacticId = null) {
       activeIntent === "staggered" ? 0.5 :
         activeIntent === "guard" ? 0.65 : 1.0;
 
-  const incomingAtk = Math.round(effEnemyAtk * intentMult * enemyTurnWeakFactor);
   let defenseFactor = 1.0;
   if (actionType === "defend") {
     defenseFactor = g?.name === "夏侯惇" ? 0.55 : g?.name === "于禁" ? 0.32 : 0.4;
@@ -634,30 +705,26 @@ export function battleAction(actionType, tacticId = null) {
 
   const fixedMult = actionType === "attack" && g?.name === "張遼" ? 1.2 : 1.0;
   const extraMult = actionType === "attack" && g?.name === "張飛" ? 1.2 : 1.0;
+  const enemyMult = intentMult * enemyTurnWeakFactor * (1 + eProfile.attackBonus + enemyLowHpBonus) * Math.max(fixedMult, extraMult);
 
-  const fixedLoss = Math.max(1, Math.floor(incomingAtk * 0.08 * fixedMult * defenseFactor));
-  let extraLoss = Math.max(0, Math.floor((incomingAtk - playerDef) * 0.42 * extraMult * defenseFactor));
+  let playerLoss = calcTroopLoss(effEnemyAtk, playerDef, enemyMult, defenseFactor, eProfile.armorPierce);
 
   let absorbedByDianWei = 0;
-  if (g?.name === "典韋" && extraLoss > 0) {
-    absorbedByDianWei = Math.ceil(extraLoss * 0.4);
-    extraLoss -= absorbedByDianWei;
+  if (g?.name === "典韋" && playerLoss > 1) {
+    absorbedByDianWei = Math.ceil(playerLoss * 0.4);
+    playerLoss -= absorbedByDianWei;
   }
 
-  state.attack = Math.max(0, state.attack - fixedLoss - extraLoss);
+  state.attack = Math.max(0, state.attack - playerLoss);
   turnLogs.push({
     type: "enemy",
     text:
-      `敵軍「${INTENT_LABELS[activeIntent].split("（")[0]}」：我軍損兵 ${fixedLoss + extraLoss}` +
+      `敵軍「${INTENT_LABELS[activeIntent].split("（")[0]}」${eg && eProfile.attackBonus > 0 ? "（敵將技能加成！）" : ""}：我軍損兵 ${playerLoss}（剩 ${state.attack}）` +
       (absorbedByDianWei > 0 ? `（典韋護主替扛 ${absorbedByDianWei}）` : "")
   });
 
   if (g) {
-    let gDmg = Math.max(
-      2,
-      Math.floor((incomingAtk * 0.28 - playerDef * 0.14) * profile.damageTakenMult * defenseFactor)
-    );
-    gDmg += absorbedByDianWei;
+    let gDmg = Math.max(2, Math.round(playerLoss * 2 * profile.damageTakenMult) + absorbedByDianWei * 2);
 
     if (lore.zhouYuZhugeClash) {
       gDmg += 8;
@@ -689,8 +756,9 @@ export function battleAction(actionType, tacticId = null) {
     }
   }
 
-  if (state.attack <= 0 && !state.activeGeneral) {
-    turnLogs.push({ type: "enemy", text: "我軍兵盡將亡，無力再戰！" });
+  // Player loses immediately if troops hit 0!
+  if (state.attack <= 0) {
+    turnLogs.push({ type: "enemy", text: "我軍兵力耗盡，全線潰敗！" });
     return finalizeBattleOutcome(false, false, turnLogs);
   }
 
