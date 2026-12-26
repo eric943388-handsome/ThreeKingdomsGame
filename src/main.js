@@ -1,9 +1,9 @@
 import { recruit } from "./systems/recruit.js";
 import { findEnemy, startBattle, battleAction, resolveRaidChoice } from "./systems/war.js";
-import { updateUI, showPage, showProfileTab } from "./ui/render.js";
+import { updateUI, showPage, showProfileTab, openTacticModal } from "./ui/render.js";
 import { showIntro, showGeneralModal, exitActionMode } from "./ui/modals.js";
 import { state, resetGame } from "./core/state.js";
-import { itemPool, sellItem } from "./systems/items.js";
+import { itemPool, sellItem, readAncientScroll } from "./systems/items.js";
 import { sellGeneral, setActiveGeneral } from "./systems/general.js";
 import { buyFood, buyStone, buyHpPack, buyLoyaltyPack, buyExpPack } from "./systems/store.js";
 import { developAtk, developDef } from "./systems/develop.js";
@@ -112,9 +112,24 @@ function initActions() {
   bindMessage("btnBuyExpPack", buyExpPack);
 
   document.getElementById("warBattleControls")?.addEventListener("click", (event) => {
+    if (event.target.closest("[data-open-tactics]")) {
+      openTacticModal();
+      return;
+    }
     const btn = event.target.closest("[data-battle-action]");
     if (!btn) return;
     updateUI(battleAction(btn.dataset.battleAction));
+  });
+
+  document.getElementById("tacticModalList")?.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-tactic-id]");
+    if (!btn) return;
+    document.getElementById("tacticModal").style.display = "none";
+    updateUI(battleAction("tactic", btn.dataset.tacticId));
+  });
+
+  document.getElementById("btnReadAncientScroll")?.addEventListener("click", () => {
+    updateUI(readAncientScroll());
   });
 
   document.getElementById("btnRaidDefend")?.addEventListener("click", () => {

@@ -224,9 +224,9 @@
                     <span>堅守反擊</span>
                     <small>減傷 60% 並反擊蓄勢</small>
                   </button>
-                  <button id="btnTactic" class="command command-scene command-tactic" data-battle-action="tactic" type="button">
-                    <span>火計奇襲</span>
-                    <small>耗 15 糧破甲，打斷蓄力</small>
+                  <button id="btnTactic" class="command command-scene command-tactic" data-open-tactics type="button">
+                    <span>發動計策</span>
+                    <small>選擇軍師或兵書計策</small>
                   </button>
                   <button id="btnRetreat" class="command command-scene command-retreat" data-battle-action="retreat" type="button">
                     <span>鳴金撤退</span>
@@ -358,7 +358,14 @@
                 <small>前往右街群英茶樓進行高級招募</small>
                 <button id="btnGoTeahouse" data-open-page="recruitPage" type="button">前往群英茶樓</button>
               </div>
+              <div class="pouch-item pouch-scroll">
+                <span>古老兵書</span>
+                <b id="ancientScrollCount">0</b>
+                <small>研讀後永久習得一項古兵法計策</small>
+                <button id="btnReadAncientScroll" type="button">研讀習得</button>
+              </div>
             </div>
+            <div id="learnedTacticsBox" class="learned-tactics-box"></div>
           </div>
         </div>
       </section>
@@ -376,6 +383,15 @@
       <p id="gmFlaw" class="gm-flaw"></p>
       <p id="gmUpgrade"></p>
       <button id="closeGeneralModal" type="button">關閉</button>
+    </div>
+  </div>
+
+  <div id="tacticModal" class="modal">
+    <div class="modal-box">
+      <p class="edict-kicker">運籌帷幄 · 選擇計策</p>
+      <h3>發動計策</h3>
+      <div id="tacticModalList" class="tactic-list"></div>
+      <button id="closeTacticModal" type="button">取消</button>
     </div>
   </div>
 

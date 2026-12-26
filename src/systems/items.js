@@ -1,6 +1,8 @@
 import { state } from "../core/state.js";
 import { weightedRandom } from "../core/utils.js";
 import { getGeneralQuality, isEliteGeneral } from "./quality.js";
+import { SCROLL_TACTIC_IDS, getTacticById } from "../data/tactics.js";
+import { playRecruitSound } from "./audio.js";
 
 /** Return how many 經驗禮包 are required for the general's next upgrade. */
 export function getUpgradeCost(general) {
@@ -148,8 +150,35 @@ export const itemPool = [
       state.eliteScrolls++;
       return "💎 高級武將卷 +1";
     }
+  },
+  {
+    name: "古老兵書",
+    weight: 1.4,
+    apply: () => {
+      state.ancientScrolls++;
+      return "📖 古老兵書 +1";
+    }
   }
 ];
+
+export function readAncientScroll() {
+  if (state.ancientScrolls <= 0) return "沒有古老兵書！";
+  state.ancientScrolls -= 1;
+
+  const learned = new Set(state.learnedTactics || []);
+  const remaining = SCROLL_TACTIC_IDS.filter((id) => !learned.has(id));
+
+  if (remaining.length === 0) {
+    state.gold += 150;
+    return "📖 已通讀所有古老兵書！將心得整理售出獲得 150 金";
+  }
+
+  const pickedId = remaining[Math.floor(Math.random() * remaining.length)];
+  state.learnedTactics.push(pickedId);
+  const tactic = getTacticById(pickedId);
+  playRecruitSound("strategist");
+  return `📖 研讀古老兵書，永久習得計策【${tactic.name}】！`;
+}
 
 export function getRandomItem(generalIndex = null) {
   const item = weightedRandom(itemPool);

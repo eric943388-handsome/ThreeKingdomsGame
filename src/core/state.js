@@ -13,6 +13,8 @@ export const state = {
   hpPacks: 0,
   loyaltyPacks: 0,
   expPacks: 0,
+  ancientScrolls: 0,
+  learnedTactics: [],
   currentEnemy: null,
   battle: null,
   lastBattleResult: null,
@@ -38,6 +40,8 @@ export function resetGame() {
   state.hpPacks = 0;
   state.loyaltyPacks = 0;
   state.expPacks = 0;
+  state.ancientScrolls = 0;
+  state.learnedTactics = [];
   state.currentEnemy = null;
   state.battle = null;
   state.lastBattleResult = null;

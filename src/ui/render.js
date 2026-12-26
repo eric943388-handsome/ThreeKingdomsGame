@@ -2,9 +2,11 @@ import { state } from "../core/state.js";
 import { saveGame } from "../core/save.js";
 import { getDevelopAtkCost, getDevelopDefCost } from "../systems/develop.js";
 import { getUpgradeCost } from "../systems/items.js";
-import { INTENT_LABELS, getEffectiveTacticFoodCost } from "../systems/war.js";
+import { INTENT_LABELS, getAvailableTactics } from "../systems/war.js";
 import { evaluateEncounterLore } from "../systems/lore.js";
 import { getStrategistBuffs } from "../systems/strategist.js";
+import { getTacticById } from "../data/tactics.js";
+import { setBgmMode } from "../systems/audio.js";
 
 const ACTION_HINTS = {
   hp: "點武將使用：1 個補包回滿血量（軍師不可使用）",
@@ -85,6 +87,11 @@ export function updateUI(msg) {
   const profileEliteEl = document.getElementById("profileEliteScrollCount");
   if (profileEliteEl) profileEliteEl.textContent = state.eliteScrolls;
 
+  const ancientScrollEl = document.getElementById("ancientScrollCount");
+  const readAncientBtn = document.getElementById("btnReadAncientScroll");
+  if (ancientScrollEl) ancientScrollEl.textContent = state.ancientScrolls;
+  if (readAncientBtn) readAncientBtn.disabled = state.ancientScrolls <= 0;
+
   document.getElementById("hpCount").textContent = state.hpPacks;
   document.getElementById("loyaltyCount").textContent = state.loyaltyPacks;
   document.getElementById("expCount").textContent = state.expPacks;
@@ -99,10 +106,20 @@ export function updateUI(msg) {
   if (atkCostEl) atkCostEl.textContent = `消耗 ${getDevelopAtkCost()} 糧食，兵力 +5`;
   if (defCostEl) defCostEl.textContent = `消耗 ${getDevelopDefCost()} 石頭，國防 +5`;
 
+  const availableTactics = getAvailableTactics();
+  const tacticBtn = document.getElementById("btnTactic");
   const tacticCostEl = document.querySelector("#btnTactic small");
+  if (tacticBtn) tacticBtn.disabled = availableTactics.length === 0;
   if (tacticCostEl) {
-    tacticCostEl.textContent = `耗 ${getEffectiveTacticFoodCost(state.activeGeneral)} 糧破甲，打斷蓄力`;
+    tacticCostEl.textContent = availableTactics.length > 0
+      ? `可用 ${availableTactics.length} 項計策（點擊選擇）`
+      : "尚無計策（需對應軍師或古老兵書）";
   }
+
+  if (state.pendingRaid) setBgmMode("raid");
+  else if (state.battle?.isAmbush) setBgmMode("ambush");
+  else if (state.battle) setBgmMode("battle");
+  else setBgmMode("peace");
 
   const actionHintEl = document.getElementById("actionHint");
   if (actionHintEl) {
@@ -126,11 +143,62 @@ export function updateUI(msg) {
 
   renderGenerals();
   renderStrategists();
+  renderLearnedTactics();
   renderEnemy();
   renderBattle();
   renderActiveHeroWarPanel();
   renderRaidModal();
   saveGame();
+}
+
+function renderLearnedTactics() {
+  const box = document.getElementById("learnedTacticsBox");
+  if (!box) return;
+  const learned = (state.learnedTactics || []).map(getTacticById).filter(Boolean);
+  if (learned.length === 0) {
+    box.textContent = "已習得兵書計策：尚無（透過抽卡或戰場掉落「古老兵書」研讀習得）";
+    return;
+  }
+  box.innerHTML = `<b>已永久習得兵書計策：</b>${learned.map((t) => `【${t.name}】`).join("、")}`;
+}
+
+export function openTacticModal() {
+  const modal = document.getElementById("tacticModal");
+  const list = document.getElementById("tacticModalList");
+  if (!modal || !list) return;
+
+  const available = getAvailableTactics();
+  if (available.length === 0) return;
+
+  list.innerHTML = available
+    .map((t) => {
+      const canAfford = state.food >= t.effFoodCost && state.gold >= t.effGoldCost;
+      const costText = [
+        t.effFoodCost > 0 ? `${t.effFoodCost} 糧食` : null,
+        t.effGoldCost > 0 ? `${t.effGoldCost} 金幣` : null
+      ].filter(Boolean).join(" + ") || "無消耗";
+      const sourceText = t.source === "strategist" ? `軍師：${t.strategistName}` : "兵書永久";
+
+      return `
+        <button class="tactic-choice-btn" data-tactic-id="${t.id}" type="button" ${canAfford ? "" : "disabled"}>
+          <div class="tactic-choice-head">
+            <strong>${t.name}</strong>
+            <span class="tactic-source">${sourceText}</span>
+          </div>
+          <small>${t.desc}</small>
+          <span class="tactic-cost">消耗：${costText}${canAfford ? "" : "（資源不足）"}</span>
+        </button>
+      `;
+    })
+    .join("");
+
+  modal.style.display = "flex";
+  modal.onclick = (event) => {
+    if (event.target === modal) modal.style.display = "none";
+  };
+  document.getElementById("closeTacticModal").onclick = () => {
+    modal.style.display = "none";
+  };
 }
 
 function renderRaidModal() {

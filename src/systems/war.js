@@ -18,7 +18,8 @@ import {
   checkStrategistDefections,
   getStrategistBuffs
 } from "./strategist.js";
-import { playAttackSound, playVictorySound, playDefeatSound } from "./audio.js";
+import { TACTICS, getTacticById } from "../data/tactics.js";
+import { playAttackSound, playVictorySound, playDefeatSound, playDefectionTheme } from "./audio.js";
 import { showGameOverModal } from "../ui/modals.js";
 
 export const INTENT_LABELS = {
@@ -203,6 +204,36 @@ export function getEffectiveTacticFoodCost(activeGeneral) {
   return Math.max(5, base - buffs.tacticFoodSave);
 }
 
+/** Return all currently usable tactics from owned strategists + permanently learned scrolls. */
+export function getAvailableTactics() {
+  const buffs = getStrategistBuffs();
+  const ownedStrategists = new Set((state.strategists || []).map((s) => s.name));
+  const extraFood = state.activeGeneral && (state.activeGeneral.name === "許褚" || state.activeGeneral.name === "曹操") ? 5 : 0;
+
+  const list = [];
+  for (const t of Object.values(TACTICS)) {
+    if (t.source === "strategist" && ownedStrategists.has(t.strategistName)) {
+      list.push({
+        ...t,
+        effFoodCost: t.foodCost > 0 ? Math.max(5, t.foodCost + extraFood - buffs.tacticFoodSave) : 0,
+        effGoldCost: t.goldCost || 0
+      });
+    }
+  }
+
+  for (const id of state.learnedTactics || []) {
+    const t = getTacticById(id);
+    if (!t) continue;
+    list.push({
+      ...t,
+      effFoodCost: t.foodCost > 0 ? Math.max(5, t.foodCost + extraFood - buffs.tacticFoodSave) : 0,
+      effGoldCost: t.goldCost || 0
+    });
+  }
+
+  return list;
+}
+
 export function findEnemy() {
   if (state.battle) {
     return "戰鬥進行中，無法重新偵察！";
@@ -353,6 +384,7 @@ function finalizeBattleOutcome(win, retreated, turnLogs) {
     else if (finalDelta < 0) turnLogs.push({ type: "enemy", text: `${g.name} 忠誠下降 ${Math.abs(finalDelta)}` });
 
     if (Math.random() < calculateEscapeChance(g.loyalty, riskMult, escapeFloor, buffs.escapeReduce)) {
+      playDefectionTheme();
       turnLogs.push({ type: "enemy", text: `⚠️ ${g.name} 心懷異志（忠誠 ${g.loyalty}），叛逃而去並帶走 25% 兵力！` });
       summaryBadges.push(`${g.name} 叛逃`);
       returnGeneralToPool(g);
@@ -438,9 +470,13 @@ function finalizeBattleOutcome(win, retreated, turnLogs) {
     topSummary = `【鳴金撤退】已從「${enemy.title}」戰場撤回，保存實力。`;
   }
 
-  checkStrategistDefections(enemy, wasAmbush).forEach((entry) => {
-    turnLogs.push({ type: "event", text: entry });
-  });
+  const defections = checkStrategistDefections(enemy, wasAmbush);
+  if (defections.length > 0) {
+    playDefectionTheme();
+    defections.forEach((entry) => {
+      turnLogs.push({ type: "event", text: entry });
+    });
+  }
 
   state.lastBattleResult = {
     id: Date.now(),
@@ -460,7 +496,7 @@ function finalizeBattleOutcome(win, retreated, turnLogs) {
 }
 
 /** Execute one turn in the active multi-turn battle. */
-export function battleAction(actionType) {
+export function battleAction(actionType, tacticId = null) {
   if (!state.battle) {
     return startBattle();
   }
@@ -481,9 +517,19 @@ export function battleAction(actionType) {
     return finalizeBattleOutcome(false, true, turnLogs);
   }
 
-  const foodCost = getEffectiveTacticFoodCost(g);
-  if (actionType === "tactic" && state.food < foodCost) {
-    return `糧食不足！火計奇襲需要 ${foodCost} 糧食（請改用猛攻、堅守或先買糧食）`;
+  let selectedTactic = null;
+  if (actionType === "tactic") {
+    const available = getAvailableTactics();
+    if (available.length === 0) {
+      return "目前沒有可用計策（請先於群英茶樓聘得對應軍師或研讀古老兵書）！";
+    }
+    selectedTactic = available.find((t) => t.id === tacticId) || available[0];
+    if (state.food < selectedTactic.effFoodCost) {
+      return `糧食不足！【${selectedTactic.name}】需要 ${selectedTactic.effFoodCost} 糧食`;
+    }
+    if (state.gold < selectedTactic.effGoldCost) {
+      return `金幣不足！【${selectedTactic.name}】需要 ${selectedTactic.effGoldCost} 金幣`;
+    }
   }
 
   let playerAtk = state.attack + (g ? g.atk : 0);
@@ -497,6 +543,8 @@ export function battleAction(actionType) {
 
   let enemyDmg = 0;
   let intentBroken = false;
+  let turnShield = 0;
+  let enemyTurnWeakFactor = 1.0;
 
   if (actionType === "attack") {
     const rawAtk = playerAtk * (1 + profile.attackBonus);
@@ -510,21 +558,51 @@ export function battleAction(actionType) {
     enemy.hp = Math.max(0, enemy.hp - enemyDmg);
     battle.morale = Math.min(100, battle.morale + 28);
     turnLogs.push({ type: "player", text: `第 ${battle.turn} 回合【堅守反擊】：舉盾穩陣並反擊 ${enemyDmg} 傷害` });
-  } else if (actionType === "tactic") {
-    state.food -= foodCost;
+  } else if (actionType === "tactic" && selectedTactic) {
+    state.food -= selectedTactic.effFoodCost;
+    state.gold -= selectedTactic.effGoldCost;
+
+    const costParts = [];
+    if (selectedTactic.effFoodCost > 0) costParts.push(`-${selectedTactic.effFoodCost} 糧`);
+    if (selectedTactic.effGoldCost > 0) costParts.push(`-${selectedTactic.effGoldCost} 金`);
+    const costLabel = costParts.length ? `(${costParts.join(" ")})` : "";
+
     const moraleBoost = battle.morale >= 50 ? 1.3 : 1.0;
     if (battle.morale >= 50) battle.morale -= 35;
-    const tacticScale = (1.15 + profile.tacticBonus + buffs.tacticBonus) * moraleBoost;
-    enemyDmg = Math.max(18, Math.round((playerAtk + 16) * tacticScale - activeEnemyDef * 0.25));
+
+    const reflectBonus = selectedTactic.reflectEnemyAtk ? Math.round(effEnemyAtk * selectedTactic.reflectEnemyAtk) : 0;
+    const tacticScale = (selectedTactic.powerMult + profile.tacticBonus + buffs.tacticBonus) * moraleBoost;
+    const armorFactor = 1 - (selectedTactic.armorIgnore ?? 0.7);
+    enemyDmg = Math.max(15, Math.round((playerAtk + 16) * tacticScale + reflectBonus - activeEnemyDef * armorFactor));
     enemy.hp = Math.max(0, enemy.hp - enemyDmg);
+
     turnLogs.push({
       type: "player",
-      text: `第 ${battle.turn} 回合【火計奇襲】(-${foodCost} 糧)：火攻破甲造成 ${enemyDmg} 傷害！`
+      text: `第 ${battle.turn} 回合【${selectedTactic.name}】${costLabel}：對 ${enemy.title} 造成 ${enemyDmg} 傷害！`
     });
 
-    if (battle.intent === "charge" || battle.intent === "heavy") {
+    if (selectedTactic.moraleGain) {
+      battle.morale = Math.min(100, battle.morale + selectedTactic.moraleGain);
+      turnLogs.push({ type: "event", text: `士氣大振！戰意 +${selectedTactic.moraleGain}` });
+    }
+    if (selectedTactic.healGeneral && g) {
+      const beforeHp = g.hp;
+      g.hp = Math.min(g.maxHp, g.hp + selectedTactic.healGeneral);
+      turnLogs.push({ type: "player", text: `${g.name} 整軍回氣，回復 ${g.hp - beforeHp} HP` });
+    }
+    if (selectedTactic.permWeakenAtk) {
+      enemy.atk = Math.max(8, Math.round(enemy.atk * (1 - selectedTactic.permWeakenAtk)));
+      turnLogs.push({ type: "event", text: `敵軍軍心動搖，攻擊力永久降至 ${enemy.atk}！` });
+    }
+    if (selectedTactic.weakenEnemyTurn) {
+      enemyTurnWeakFactor = selectedTactic.weakenEnemyTurn;
+    }
+    if (selectedTactic.turnShield) {
+      turnShield = selectedTactic.turnShield;
+    }
+    if (selectedTactic.interrupts && (battle.intent === "charge" || battle.intent === "heavy")) {
       intentBroken = true;
-      turnLogs.push({ type: "event", text: "🔥 火計打亂敵軍陣腳，成功中斷敵軍蓄力重擊！" });
+      turnLogs.push({ type: "event", text: "🔥 計策奏效！成功中斷敵軍蓄力重擊！" });
     }
 
     if (lore.charmDirectCapture && enemy.hp > 0 && (enemy.hp <= enemy.maxHp * 0.6 || Math.random() < 0.35)) {
@@ -545,10 +623,12 @@ export function battleAction(actionType) {
       activeIntent === "staggered" ? 0.5 :
         activeIntent === "guard" ? 0.65 : 1.0;
 
-  const incomingAtk = Math.round(effEnemyAtk * intentMult);
+  const incomingAtk = Math.round(effEnemyAtk * intentMult * enemyTurnWeakFactor);
   let defenseFactor = 1.0;
   if (actionType === "defend") {
     defenseFactor = g?.name === "夏侯惇" ? 0.55 : g?.name === "于禁" ? 0.32 : 0.4;
+  } else if (turnShield > 0) {
+    defenseFactor = 1 - turnShield;
   }
 
   const fixedMult = actionType === "attack" && g?.name === "張遼" ? 1.2 : 1.0;
@@ -599,6 +679,7 @@ export function battleAction(actionType) {
       g.loyalty = Math.max(0, g.loyalty - 8);
       turnLogs.push({ type: "enemy", text: `關羽心念義兄，忠誠驟降為 ${g.loyalty}` });
       if (g.loyalty < 40 && Math.random() < 0.45) {
+        playDefectionTheme();
         turnLogs.push({ type: "enemy", text: `⚠️ 關羽「身在曹營心在漢」，當場掛印封金離去投奔劉備！` });
         returnGeneralToPool(g);
         state.generals = state.generals.filter((x) => x !== g);
