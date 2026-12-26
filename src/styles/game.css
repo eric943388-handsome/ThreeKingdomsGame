@@ -366,6 +366,37 @@ h1 {
   box-shadow: 0 0 22px rgba(230, 194, 122, 0.45);
 }
 
+.mobile-street-dock {
+  display: none;
+}
+
+.mobile-dock-btn {
+  display: grid;
+  gap: 2px;
+  text-align: center;
+  padding: 10px 6px;
+  border-radius: 14px;
+  border: 1px solid rgba(230, 194, 122, 0.5);
+  background: linear-gradient(180deg, rgba(58, 28, 18, 0.92), rgba(24, 12, 9, 0.95));
+  color: var(--paper);
+}
+
+.mobile-dock-main {
+  border-color: var(--gold);
+  background: linear-gradient(180deg, rgba(112, 42, 26, 0.94), rgba(38, 15, 10, 0.96));
+}
+
+.mobile-dock-btn strong {
+  font-family: "ZCOOL XiaoWei", "KaiTi", serif;
+  font-size: 16px;
+  color: var(--gold);
+}
+
+.mobile-dock-btn small {
+  font-size: 12px;
+  color: var(--paper-dim);
+}
+
 /* 右下角獨立圓圈攻打按鈕 */
 @keyframes warPulse {
   0%, 100% {
@@ -1266,6 +1297,8 @@ select, input {
 
 .modal-box {
   width: min(420px, 100%);
+  max-height: 86vh;
+  overflow-y: auto;
   padding: 24px 22px;
   border-radius: 18px;
   background: linear-gradient(180deg, #f6ead2, #e7d3ae);
@@ -1313,24 +1346,157 @@ body.action-mode-active .subtab-group {
 }
 
 @media (max-width: 800px) {
-  .hud { flex-wrap: wrap; }
-  .realm, .action-grid, .hero-war-layout { grid-template-columns: 1fr; }
-  .resources { grid-template-columns: repeat(3, 1fr); }
-  h1 { font-size: 26px; }
-  .street-stage { min-height: 220px; }
-  .plaque { padding: 4px 8px; }
-  .plaque strong { font-size: 14px; }
-  .plaque small { display: none; }
+  #app {
+    width: calc(100% - 16px);
+    gap: 8px;
+    padding: 10px 0 88px;
+  }
+  .hud {
+    padding: 8px 10px;
+    gap: 8px;
+    border-radius: 14px;
+  }
+  .seal {
+    width: 38px;
+    height: 38px;
+    font-size: 20px;
+  }
+  .era { display: none; }
+  h1 { font-size: 22px; }
+  .hud-actions { gap: 6px; }
+  .avatar-btn {
+    padding: 4px 10px 4px 4px;
+    gap: 6px;
+  }
+  .avatar-ring {
+    width: 34px;
+    height: 34px;
+  }
+  .avatar-meta strong { font-size: 13px; }
+  .avatar-meta small { font-size: 11px; }
+  .danger {
+    padding: 7px 10px;
+    font-size: 13px;
+  }
+
+  .realm {
+    grid-template-columns: 102px 1fr;
+    gap: 8px;
+    font-size: 13px;
+  }
+  .resources {
+    grid-template-columns: repeat(6, 1fr);
+    gap: 4px;
+  }
+  .res { padding: 5px 2px; }
+  .res span { font-size: 11px; }
+  .res b { font-size: 15px; }
+  .chronicle {
+    min-height: 38px;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+
+  .street-stage {
+    min-height: 190px;
+    border-radius: 16px;
+  }
+  .building-hotspot .plaque { display: none; }
+  .mobile-street-dock {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
   .war-fab {
-    width: 64px;
-    height: 64px;
-    right: 12px;
-    bottom: 12px;
+    position: fixed;
+    width: 66px;
+    height: 66px;
+    right: 16px;
+    bottom: 16px;
+    z-index: 15;
   }
   .war-fab-icon { width: 22px; height: 22px; }
   .war-fab span { font-size: 13px; }
-  .interior-scene { aspect-ratio: auto; min-height: 460px; }
+
+  .interior-scene,
+  .interior-scene-war {
+    aspect-ratio: auto;
+    min-height: 0;
+    display: block;
+    border-radius: 18px;
+    background: linear-gradient(180deg, rgba(42, 22, 14, 0.96), rgba(16, 8, 6, 0.98));
+  }
+  .interior-art {
+    position: relative;
+    height: 155px;
+    width: 100%;
+    object-fit: cover;
+    object-position: center 35%;
+  }
+  .interior-vignette {
+    height: 155px;
+    bottom: auto;
+    background: linear-gradient(180deg, rgba(16, 8, 6, 0.55) 0%, transparent 50%, rgba(16, 8, 6, 0.96) 100%);
+  }
+  .interior-overlay {
+    position: static;
+    padding: 0 12px 14px;
+    margin-top: -145px;
+    gap: 16px;
+  }
+  .interior-header {
+    min-height: 130px;
+    align-items: flex-start;
+  }
+  .scene-title {
+    text-align: right;
+    padding: 4px 10px;
+  }
+  .scene-title h2 { font-size: 20px; }
+
+  .action-grid,
+  .interior-castle-grid,
+  .hero-war-layout {
+    grid-template-columns: 1fr;
+  }
   .interior-shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .battle-actions-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .scene-title { text-align: left; }
+  .battle-actions-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .command-scene,
+  .ware-scene {
+    min-height: 66px;
+    padding: 10px 12px;
+  }
+  .command-scene span,
+  .ware-scene span { font-size: 17px; }
+
+  .hero-war-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  .btn-quick-item,
+  .btn-assign-hero {
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+  .btn-assign-hero { grid-column: 1 / -1; }
+
+  .page-content { padding: 14px; border-radius: 18px; }
+  .panel-head h2 { font-size: 28px; }
+  .subtab-group { width: 100%; }
+  .subtab-btn {
+    flex: 1;
+    padding: 8px 4px;
+    font-size: 13px;
+    text-align: center;
+  }
+  #generalsList,
+  .strategist-grid {
+    grid-template-columns: 1fr;
+  }
 }
