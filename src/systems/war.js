@@ -25,9 +25,9 @@ import { showGameOverModal } from "../ui/modals.js";
 export const INTENT_LABELS = {
   strike: "全軍進攻（標準傷害）",
   guard: "架盾固守（防禦 +45%，輕擊）",
-  charge: "蓄力整陣（下回合將發動毀滅重擊，可用火計打斷！）",
-  heavy: "毀滅重擊（超高傷害，建議堅守或火計打斷！）",
-  staggered: "陣腳大亂（被火計打斷，攻勢減半）"
+  charge: "蓄力整陣（下回合將發動毀滅重擊）",
+  heavy: "毀滅重擊（超高傷害）",
+  staggered: "陣腳大亂（攻勢減半）"
 };
 
 function calculateEscapeChance(loyalty, riskMult = 1, floor = 0, escapeReduce = 0) {

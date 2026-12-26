@@ -1,7 +1,8 @@
 import { recruit } from "./systems/recruit.js";
 import { findEnemy, startBattle, battleAction, resolveRaidChoice } from "./systems/war.js";
 import { updateUI, showPage, showProfileTab, openTacticModal } from "./ui/render.js";
-import { showIntro, showGeneralModal, exitActionMode } from "./ui/modals.js";
+import { showGeneralModal, exitActionMode } from "./ui/modals.js";
+import { startTutorial } from "./ui/tutorial.js";
 import { state, resetGame } from "./core/state.js";
 import { itemPool, sellItem, readAncientScroll } from "./systems/items.js";
 import { sellGeneral, setActiveGeneral } from "./systems/general.js";
@@ -9,7 +10,13 @@ import { buyFood, buyStone, buyHpPack, buyLoyaltyPack, buyExpPack } from "./syst
 import { developAtk, developDef } from "./systems/develop.js";
 import { useEliteScroll } from "./systems/eliteRecruit.js";
 import { loadGame, clearSave } from "./core/save.js";
-import { isAudioMuted, playButtonClickSound, startBgm, toggleAudioMute } from "./systems/audio.js";
+import {
+  isAudioMuted,
+  isAudioUnlocked,
+  playButtonClickSound,
+  toggleAudioMute,
+  unlockAudio
+} from "./systems/audio.js";
 
 const ITEM_NAMES = {
   hp: "補包",
@@ -36,7 +43,7 @@ function initApp() {
     showPage("streetPage");
     updateUI(loaded ? "已載入存檔！" : "開始你的三國之旅！");
   }
-  if (!loaded) showIntro();
+  if (!loaded) startTutorial();
 }
 
 function updateAudioButton() {
@@ -50,11 +57,28 @@ function updateAudioButton() {
 function initAudio() {
   updateAudioButton();
 
-  const unlockAndStart = () => {
-    startBgm();
-    window.removeEventListener("pointerdown", unlockAndStart);
+  const tryUnlock = () => {
+    unlockAudio();
+    setTimeout(() => {
+      if (isAudioUnlocked()) {
+        window.removeEventListener("click", tryUnlock, true);
+        window.removeEventListener("touchend", tryUnlock, true);
+        window.removeEventListener("keydown", tryUnlock, true);
+      }
+    }, 120);
   };
-  window.addEventListener("pointerdown", unlockAndStart);
+  window.addEventListener("click", tryUnlock, true);
+  window.addEventListener("touchend", tryUnlock, true);
+  window.addEventListener("keydown", tryUnlock, true);
+
+  document.getElementById("btnTutorial")?.addEventListener("click", () => {
+    if (state.actionMode) return;
+    if (state.battle?.isAmbush) {
+      updateUI("遭逢埋伏中，請先完成本場戰鬥！");
+      return;
+    }
+    startTutorial();
+  });
 
   document.getElementById("btnAudioToggle")?.addEventListener("click", (event) => {
     event.stopPropagation();

@@ -149,6 +149,45 @@ export function showGeneralModal(general) {
   };
 }
 
+export function showRecruitResultModal({ tier = "item", kicker = "招賢捷報", title = "", stats = "", desc = "" }) {
+  if (typeof document === "undefined") return;
+  const modal = document.getElementById("recruitModal");
+  const box = document.getElementById("recruitModalBox");
+  const kickerEl = document.getElementById("rmKicker");
+  const titleEl = document.getElementById("rmTitle");
+  const statsEl = document.getElementById("rmStats");
+  const descEl = document.getElementById("rmDesc");
+  const closeBtn = document.getElementById("closeRecruitModal");
+  if (!modal || !box || !titleEl) return;
+
+  box.classList.remove("is-item", "is-normal", "is-elite", "is-strategist");
+  box.classList.add(`is-${tier}`);
+
+  if (kickerEl) kickerEl.textContent = kicker;
+  titleEl.textContent = title;
+  if (statsEl) {
+    statsEl.textContent = stats;
+    statsEl.hidden = !stats;
+  }
+  if (descEl) {
+    descEl.textContent = desc;
+    descEl.hidden = !desc;
+  }
+  if (closeBtn) {
+    closeBtn.textContent = tier === "item" ? "收下物資" : tier === "strategist" ? "請入幕府" : "收入帳下";
+  }
+
+  modal.style.display = "flex";
+  const close = () => {
+    modal.style.display = "none";
+    modal.onclick = null;
+  };
+  modal.onclick = (event) => {
+    if (event.target === modal) close();
+  };
+  if (closeBtn) closeBtn.onclick = close;
+}
+
 export function exitActionMode(msg = "已退出道具模式") {
   state.actionMode = false;
   updateUI(msg);

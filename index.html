@@ -55,6 +55,7 @@
           </span>
         </button>
 
+        <button id="btnTutorial" class="audio-btn" type="button" title="開啟新手教學">📖 教學</button>
         <button id="btnAudioToggle" class="audio-btn" type="button" title="切換背景音樂與音效">🔊 音樂</button>
         <button id="btnResetGame" class="danger" type="button">重開</button>
       </div>
@@ -403,6 +404,33 @@
       <div class="raid-actions">
         <button id="btnRaidDefend" class="raid-btn raid-defend" type="button">回防主城（損兵 15%）</button>
         <button id="btnRaidPush" class="raid-btn raid-push" type="button">繼續攻打（可能失守扣 15% 防）</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="recruitModal" class="modal">
+    <div id="recruitModalBox" class="modal-box recruit-modal-box">
+      <p id="rmKicker" class="edict-kicker">招賢捷報</p>
+      <h3 id="rmTitle"></h3>
+      <p id="rmStats" class="rm-stats"></p>
+      <p id="rmDesc" class="rm-desc"></p>
+      <button id="closeRecruitModal" type="button">收入帳下</button>
+    </div>
+  </div>
+
+  <div id="tutorialOverlay" class="tutorial-overlay" hidden>
+    <div id="tutorialBackdrop" class="tutorial-backdrop"></div>
+    <div id="tutorialSpotlight" class="tutorial-spotlight" hidden></div>
+    <div id="tutorialCard" class="tutorial-card" role="dialog" aria-modal="true" aria-labelledby="tutorialTitle">
+      <div class="tutorial-head">
+        <span id="tutorialStepBadge" class="tutorial-badge">第 1 / 7 步</span>
+        <button id="btnTutorialSkip" class="tutorial-skip" type="button">跳過教學</button>
+      </div>
+      <h3 id="tutorialTitle">歡迎來到《我的三國》</h3>
+      <p id="tutorialBody"></p>
+      <div class="tutorial-actions">
+        <button id="btnTutorialPrev" class="tutorial-btn-secondary" type="button">上一步</button>
+        <button id="btnTutorialNext" class="tutorial-btn-primary" type="button">下一步</button>
       </div>
     </div>
   </div>

@@ -4,6 +4,7 @@ let audioCtx = null;
 let noiseBuffer = null;
 let currentMode = "peace";
 let bgmStarted = false;
+let bgmPlaying = false;
 let muted = readMutePref();
 
 function readMutePref() {
@@ -52,6 +53,7 @@ function syncBgmPlayback() {
   if (muted || !bgmStarted) {
     peace?.pause();
     battle?.pause();
+    bgmPlaying = false;
     return;
   }
 
@@ -66,13 +68,41 @@ function syncBgmPlayback() {
     active.volume = 0.48;
     active.playbackRate = currentMode === "raid" || currentMode === "ambush" ? 1.06 : 1.0;
     if (active.paused) {
-      active.play().catch(() => {});
+      const playPromise = active.play();
+      if (playPromise && typeof playPromise.then === "function") {
+        playPromise
+          .then(() => {
+            bgmPlaying = true;
+          })
+          .catch(() => {
+            bgmPlaying = false;
+          });
+      } else {
+        bgmPlaying = true;
+      }
+    } else {
+      bgmPlaying = true;
     }
   }
 }
 
 export function isAudioMuted() {
   return muted;
+}
+
+export function isAudioUnlocked() {
+  if (muted) return true;
+  const ctxReady = !audioCtx || audioCtx.state === "running";
+  return ctxReady && bgmPlaying;
+}
+
+export function unlockAudio() {
+  getAudioContext();
+  if (!bgmStarted) {
+    bgmStarted = true;
+  }
+  syncBgmPlayback();
+  return isAudioUnlocked();
 }
 
 export function startBgm(mode = currentMode) {

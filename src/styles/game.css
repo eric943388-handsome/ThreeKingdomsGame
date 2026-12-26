@@ -1588,3 +1588,164 @@ body.action-mode-active .subtab-group {
     grid-template-columns: 1fr;
   }
 }
+
+/* --- 抽卡結果彈窗 --- */
+.recruit-modal-box {
+  border: 2px solid rgba(182, 134, 62, 0.7);
+  animation: recruitPop 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.recruit-modal-box.is-elite {
+  background: linear-gradient(180deg, #fff4d6, #f0cf88);
+  border-color: #d48a1f;
+  box-shadow: 0 0 36px rgba(242, 180, 65, 0.45), var(--shadow);
+}
+
+.recruit-modal-box.is-strategist {
+  background: linear-gradient(180deg, #f3ebff, #dfd0f6);
+  border-color: #7c4dff;
+  box-shadow: 0 0 34px rgba(145, 92, 255, 0.4), var(--shadow);
+}
+
+.recruit-modal-box.is-normal {
+  background: linear-gradient(180deg, #f8efe0, #e8d5b5);
+  border-color: #a96d2f;
+}
+
+.rm-stats {
+  margin: 0 0 10px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(43, 26, 18, 0.08);
+  font-weight: 700;
+  color: #4b2b18;
+}
+
+.rm-desc {
+  margin: 0 0 14px;
+  line-height: 1.55;
+  color: #4a3527;
+  white-space: pre-wrap;
+}
+
+#closeRecruitModal {
+  background: #6e1b16;
+  color: #f8ead8;
+  border: 0;
+  padding: 10px 22px;
+}
+
+@keyframes recruitPop {
+  from {
+    opacity: 0;
+    transform: scale(0.9) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* --- 新手教學引導 --- */
+.tutorial-overlay[hidden] {
+  display: none;
+}
+
+.tutorial-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: auto;
+}
+
+.tutorial-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 5, 4, 0.76);
+}
+
+.tutorial-spotlight {
+  position: fixed;
+  border-radius: 14px;
+  border: 2px solid rgba(246, 203, 118, 0.95);
+  box-shadow: 0 0 0 9999px rgba(8, 5, 4, 0.76), 0 0 22px rgba(246, 203, 118, 0.55);
+  pointer-events: none;
+  transition: top 0.25s ease, left 0.25s ease, width 0.25s ease, height 0.25s ease;
+}
+
+.tutorial-card {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  width: min(460px, calc(100vw - 24px));
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #f8ecd4, #e7d1a8);
+  color: #2b1a12;
+  border: 2px solid rgba(182, 134, 62, 0.85);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55);
+  z-index: 42;
+}
+
+.tutorial-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.tutorial-badge {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #8b211a;
+  background: rgba(139, 33, 26, 0.1);
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.tutorial-skip {
+  background: transparent;
+  border: 1px solid rgba(43, 26, 18, 0.25);
+  color: #5b4333;
+  font-size: 12px;
+  padding: 4px 10px;
+}
+
+.tutorial-card h3 {
+  font-family: "ZCOOL XiaoWei", "KaiTi", serif;
+  font-size: 24px;
+  margin: 4px 0 8px;
+  color: #3a1911;
+}
+
+.tutorial-card p {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  color: #3c2a1f;
+}
+
+.tutorial-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.tutorial-btn-secondary {
+  background: rgba(43, 26, 18, 0.12);
+  color: #3b261a;
+  border: 0;
+  padding: 9px 16px;
+}
+
+.tutorial-btn-primary {
+  background: #6e1b16;
+  color: #f8ead8;
+  border: 0;
+  padding: 9px 18px;
+  font-weight: 700;
+}
