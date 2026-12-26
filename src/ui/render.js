@@ -193,6 +193,27 @@ function renderStrategists() {
     .join("");
 }
 
+let lastAnimatedResultId = null;
+let lastAnimatedTurn = null;
+
+function formatLogEntries(entries) {
+  if (!entries || entries.length === 0) return "";
+  return `<div class="battle-log-list">${entries
+    .map((item) => {
+      const entry = typeof item === "string" ? { type: "event", text: item } : item;
+      return `<div class="log-entry log-${entry.type || "event"}">${entry.text}</div>`;
+    })
+    .join("")}</div>`;
+}
+
+function triggerWarEffect(className) {
+  const scene = document.querySelector(".interior-scene-war");
+  if (!scene) return;
+  scene.classList.remove("fx-victory", "fx-defeat", "fx-hit");
+  void scene.offsetWidth;
+  scene.classList.add(className);
+}
+
 function renderEnemy() {
   const preEl = document.getElementById("warPreBattle");
   const battleEl = document.getElementById("warBattleControls");
@@ -203,6 +224,38 @@ function renderEnemy() {
   if (!enemyEl) return;
 
   if (!state.currentEnemy) {
+    if (!state.battle && state.lastBattleResult) {
+      const r = state.lastBattleResult;
+      const titleMap = {
+        win: "🏆 大獲全勝",
+        defeat: "💀 戰敗退回",
+        retreat: "🏳️ 鳴金撤退"
+      };
+
+      if (lastAnimatedResultId !== r.id) {
+        lastAnimatedResultId = r.id;
+        lastAnimatedTurn = null;
+        triggerWarEffect(r.outcome === "win" ? "fx-victory" : "fx-defeat");
+      }
+
+      const badgesHtml = r.summaryBadges?.length
+        ? `<div class="result-badges">${r.summaryBadges.map((b) => `<span class="result-badge">${b}</span>`).join("")}</div>`
+        : "";
+
+      enemyEl.innerHTML = `
+        <div class="result-card result-${r.outcome}">
+          <div class="battle-head-row">
+            <p class="enemy-kicker">戰後結算 ・ ${r.enemyTitle}</p>
+            <span class="level-mark">點擊「偵察敵軍」進行下一戰</span>
+          </div>
+          <strong>${titleMap[r.outcome] || "戰鬥結束"}</strong>
+          ${badgesHtml}
+          ${formatLogEntries(r.logs)}
+        </div>
+      `;
+      return;
+    }
+
     enemyEl.innerHTML = `
       <p class="enemy-kicker">軍情</p>
       <strong>目前沒有敵人</strong>
@@ -239,6 +292,13 @@ function renderBattle() {
   if (!box || !state.battle) return;
 
   const b = state.battle;
+  if (lastAnimatedTurn !== b.turn) {
+    if (lastAnimatedTurn !== null && b.turn > lastAnimatedTurn) {
+      triggerWarEffect("fx-hit");
+    }
+    lastAnimatedTurn = b.turn;
+  }
+
   const e = b.enemy;
   const hpPct = Math.max(0, Math.min(100, Math.round((e.hp / Math.max(1, e.maxHp)) * 100)));
   const factionBadge = e.faction ? `<span class="faction-mark">${FACTION_LABEL[e.faction] || "群"}</span>` : "";
@@ -266,7 +326,7 @@ function renderBattle() {
     </div>
     <div class="battle-intent-box">敵軍下回合意圖：<b>${INTENT_LABELS[b.intent] || b.intent}</b></div>
     ${loreHtml}
-    ${b.logs?.length ? `<pre class="battle-turn-logs">${b.logs.join("\n")}</pre>` : ""}
+    ${formatLogEntries(b.logs)}
   `;
 }
 

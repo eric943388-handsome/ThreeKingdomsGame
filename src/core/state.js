@@ -15,6 +15,7 @@ export const state = {
   expPacks: 0,
   currentEnemy: null,
   battle: null,
+  lastBattleResult: null,
   pendingRaid: null,
   battlesFought: 0,
   activeGeneral: null,
@@ -39,6 +40,7 @@ export function resetGame() {
   state.expPacks = 0;
   state.currentEnemy = null;
   state.battle = null;
+  state.lastBattleResult = null;
   state.pendingRaid = null;
   state.battlesFought = 0;
   state.activeGeneral = null;

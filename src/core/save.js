@@ -31,6 +31,7 @@ export function loadGame() {
     Object.assign(state, parsed);
     state.actionMode = false;
     state.battle = parsed.battle && typeof parsed.battle === "object" ? parsed.battle : null;
+    state.lastBattleResult = parsed.lastBattleResult && typeof parsed.lastBattleResult === "object" ? parsed.lastBattleResult : null;
     state.pendingRaid = parsed.pendingRaid && typeof parsed.pendingRaid === "object" ? parsed.pendingRaid : null;
     state.battlesFought = Number.isFinite(parsed.battlesFought) ? parsed.battlesFought : 0;
     state.claimedTributes = new Set(Array.isArray(parsed.claimedTributes) ? parsed.claimedTributes : []);

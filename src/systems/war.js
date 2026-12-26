@@ -18,6 +18,7 @@ import {
   checkStrategistDefections,
   getStrategistBuffs
 } from "./strategist.js";
+import { playAttackSound, playVictorySound, playDefeatSound } from "./audio.js";
 import { showGameOverModal } from "../ui/modals.js";
 
 export const INTENT_LABELS = {
@@ -218,6 +219,7 @@ export function findEnemy() {
   }
 
   state.gold -= 20;
+  state.lastBattleResult = null;
   state.currentEnemy = generateEnemyStats(state.territory);
   if (state.currentEnemy.generalName) {
     return `偵察回報：前方出現【${state.currentEnemy.title} (Lv.${state.currentEnemy.generalLevel})】！擊敗有機會收歸帳下！`;
@@ -258,14 +260,15 @@ export function startBattle(options = {}) {
   const isAmbush = Math.random() < ambushChance;
 
   const initialLogs = [
-    `第 1 回合開戰！遭遇「${enemy.title}」(HP ${enemy.hp}/${enemy.maxHp})`,
-    ...lore.tags
+    { type: "event", text: `第 1 回合開戰！遭遇「${enemy.title}」(HP ${enemy.hp}/${enemy.maxHp})` },
+    ...lore.tags.map((t) => ({ type: "event", text: t }))
   ];
-  if (options.raidNote) initialLogs.unshift(options.raidNote);
+  if (options.raidNote) initialLogs.unshift({ type: "enemy", text: options.raidNote });
   if (isAmbush) {
-    initialLogs.push("⚠️ 【遭逢埋伏】伏兵四起、退路已斷！本戰無法撤退或返回大街！");
+    initialLogs.push({ type: "enemy", text: "⚠️ 【遭逢埋伏】伏兵四起、退路已斷！本戰無法撤退或返回大街！" });
   }
 
+  state.lastBattleResult = null;
   state.battle = {
     enemy,
     turn: 1,
@@ -275,7 +278,7 @@ export function startBattle(options = {}) {
     logs: initialLogs
   };
 
-  return initialLogs[0];
+  return initialLogs[0].text;
 }
 
 export function resolveRaidChoice(choice) {
@@ -337,6 +340,7 @@ function finalizeBattleOutcome(win, retreated, turnLogs) {
   const wasAmbush = Boolean(state.battle.isAmbush);
   const lore = evaluateEncounterLore(state.activeGeneral, enemy);
   const buffs = getStrategistBuffs();
+  const summaryBadges = [];
 
   state.battlesFought = (state.battlesFought || 0) + 1;
 
@@ -345,77 +349,106 @@ function finalizeBattleOutcome(win, retreated, turnLogs) {
     const { delta, escapeFloor, riskMult } = getLoyaltyDeltaAndRisk(g, win, retreated, lore);
     const finalDelta = delta < 0 ? Math.min(0, delta + buffs.loyaltySave) : delta;
     g.loyalty = Math.max(0, Math.min(100, g.loyalty + finalDelta));
-    if (finalDelta > 0) turnLogs.push(`${g.name} 忠誠提升 ${finalDelta}`);
-    else if (finalDelta < 0) turnLogs.push(`${g.name} 忠誠下降 ${Math.abs(finalDelta)}`);
+    if (finalDelta > 0) turnLogs.push({ type: "player", text: `${g.name} 忠誠提升 ${finalDelta}` });
+    else if (finalDelta < 0) turnLogs.push({ type: "enemy", text: `${g.name} 忠誠下降 ${Math.abs(finalDelta)}` });
 
     if (Math.random() < calculateEscapeChance(g.loyalty, riskMult, escapeFloor, buffs.escapeReduce)) {
-      turnLogs.push(`⚠️ ${g.name} 心懷異志（忠誠 ${g.loyalty}），叛逃而去並帶走 25% 兵力！`);
+      turnLogs.push({ type: "enemy", text: `⚠️ ${g.name} 心懷異志（忠誠 ${g.loyalty}），叛逃而去並帶走 25% 兵力！` });
+      summaryBadges.push(`${g.name} 叛逃`);
       returnGeneralToPool(g);
       state.generals = state.generals.filter((x) => x !== g);
       state.activeGeneral = null;
       state.attack = Math.floor(state.attack * 0.75);
       state.defense = Math.floor(state.defense * 0.75);
     } else {
-      grantGeneralExp(g, win, enemy).forEach((entry) => turnLogs.push(entry));
+      grantGeneralExp(g, win, enemy).forEach((entry) => turnLogs.push({ type: "player", text: entry }));
     }
   } else if (state.activeGeneral && retreated) {
     const g = state.activeGeneral;
     if (g.name === "周瑜") {
       g.hp = Math.max(1, g.hp - 18);
-      turnLogs.push("周瑜羞憤撤退，額外自損 18 HP");
+      turnLogs.push({ type: "enemy", text: "周瑜羞憤撤退，額外自損 18 HP" });
     }
     const { delta } = getLoyaltyDeltaAndRisk(g, false, true, lore);
     if (delta < 0) {
       g.loyalty = Math.max(0, g.loyalty + delta);
-      turnLogs.push(`${g.name} 因撤軍士氣受挫，忠誠下降 ${Math.abs(delta)}`);
+      turnLogs.push({ type: "enemy", text: `${g.name} 因撤軍士氣受挫，忠誠下降 ${Math.abs(delta)}` });
     }
   }
 
+  let topSummary = "";
+
   if (win) {
+    playVictorySound();
     state.territory += 1;
     const profile = getGeneralCombatProfile(state.activeGeneral, state.battle.turn);
     const baseGold = 130 + Math.floor(state.territory * 1.5) + (enemy.generalName ? 80 : 0);
     const goldEarned = Math.round(baseGold * (1 + profile.goldBonus + buffs.goldBonus));
     state.gold += goldEarned;
-    turnLogs.push(`勝利！領土 +1（${state.territory}/50），獲得戰利 ${goldEarned} 金`);
+    summaryBadges.push("領土 +1", `+${goldEarned} 金`);
+    turnLogs.push({ type: "capture", text: `🏆 大獲全勝！領土 +1（${state.territory}/50），獲得戰利 ${goldEarned} 金` });
 
     if (buffs.winFoodBonus > 0) {
       state.food += buffs.winFoodBonus;
-      turnLogs.push(`軍師後勤補給：糧食 +${buffs.winFoodBonus}`);
+      summaryBadges.push(`糧 +${buffs.winFoodBonus}`);
+      turnLogs.push({ type: "player", text: `軍師後勤補給：糧食 +${buffs.winFoodBonus}` });
     }
     if (buffs.winAtkBonus > 0 || buffs.winDefBonus > 0) {
       state.attack += buffs.winAtkBonus;
       state.defense += buffs.winDefBonus;
-      turnLogs.push(`軍師整軍：兵力 +${buffs.winAtkBonus}、防禦 +${buffs.winDefBonus}`);
+      turnLogs.push({ type: "player", text: `軍師整軍：兵力 +${buffs.winAtkBonus}、防禦 +${buffs.winDefBonus}` });
     }
 
     const { captured, failedMsg } = tryCaptureEnemyGeneral(enemy, lore, buffs);
     if (captured) {
-      turnLogs.push(
-        `🎊 成功收服敵將【${captured.name} Lv.${captured.level}】加入帳下（忠誠 ${captured.loyalty}）！`
-      );
+      summaryBadges.push(`收服 ${captured.name} Lv.${captured.level}`);
+      turnLogs.push({
+        type: "capture",
+        text: `🎊 成功收服敵將【${captured.name} Lv.${captured.level}】加入帳下（忠誠 ${captured.loyalty}）！`
+      });
     } else if (failedMsg) {
-      turnLogs.push(failedMsg);
+      turnLogs.push({ type: "event", text: failedMsg });
     }
 
     const dropRate = Math.min(0.95, (enemy.generalName ? 0.85 : 0.55) + buffs.dropBonus);
     if (Math.random() < dropRate) {
       const dropMsg = getRandomItem();
-      if (dropMsg) turnLogs.push(`戰場搜獲：${dropMsg}`);
+      if (dropMsg) {
+        summaryBadges.push(dropMsg);
+        turnLogs.push({ type: "capture", text: `🎁 戰場搜獲：${dropMsg}` });
+      }
     }
 
     const tributeMsg = handleTribute();
     if (tributeMsg) {
-      turnLogs.push(tributeMsg);
+      turnLogs.push({ type: "capture", text: tributeMsg });
       showGameOverModal(tributeMsg, false);
     }
+
+    topSummary = `【大獲全勝】擊敗「${enemy.title}」，領土 ${state.territory}/50、獲得 ${goldEarned} 金！`;
   } else if (!retreated) {
+    playDefeatSound();
     state.territory = Math.max(0, state.territory - 1);
-    turnLogs.push(`戰敗退回……領土 -1（${state.territory}/50）`);
+    summaryBadges.push("領土 -1");
+    turnLogs.push({ type: "enemy", text: `💀 戰敗退回……領土 -1（${state.territory}/50）` });
+    topSummary = `【戰敗退回】不敵「${enemy.title}」，領土降至 ${state.territory}/50。`;
+  } else {
+    playDefeatSound();
+    summaryBadges.push("安全撤離");
+    topSummary = `【鳴金撤退】已從「${enemy.title}」戰場撤回，保存實力。`;
   }
 
-  // Check each owned strategist's unique leaving/defection story
-  checkStrategistDefections(enemy, wasAmbush).forEach((entry) => turnLogs.push(entry));
+  checkStrategistDefections(enemy, wasAmbush).forEach((entry) => {
+    turnLogs.push({ type: "event", text: entry });
+  });
+
+  state.lastBattleResult = {
+    id: Date.now(),
+    outcome: win ? "win" : retreated ? "retreat" : "defeat",
+    enemyTitle: enemy.title,
+    summaryBadges,
+    logs: turnLogs
+  };
 
   state.battle = null;
   state.currentEnemy = null;
@@ -423,7 +456,7 @@ function finalizeBattleOutcome(win, retreated, turnLogs) {
   if (state.territory <= 0) showGameOverModal("💀 領土歸零，遊戲結束！");
   else if (state.territory >= 50) showGameOverModal("👑 你統一天下了！");
 
-  return turnLogs.join("\n");
+  return topSummary;
 }
 
 /** Execute one turn in the active multi-turn battle. */
@@ -444,7 +477,7 @@ export function battleAction(actionType) {
     if (battle.isAmbush) {
       return "退路已斷（被埋伏），無法鳴金撤退！";
     }
-    turnLogs.push("鳴金收兵！保存實力撤離戰場（領土不扣減）。");
+    turnLogs.push({ type: "event", text: "鳴金收兵！保存實力撤離戰場（領土不扣減）。" });
     return finalizeBattleOutcome(false, true, turnLogs);
   }
 
@@ -470,13 +503,13 @@ export function battleAction(actionType) {
     enemyDmg = Math.max(12, Math.round(rawAtk - activeEnemyDef * (1 - profile.armorPierce) * 0.45));
     enemy.hp = Math.max(0, enemy.hp - enemyDmg);
     battle.morale = Math.min(100, battle.morale + 18);
-    turnLogs.push(`第 ${battle.turn} 回合【猛攻】：對 ${enemy.title} 造成 ${enemyDmg} 傷害`);
+    turnLogs.push({ type: "player", text: `第 ${battle.turn} 回合【猛攻】：對 ${enemy.title} 造成 ${enemyDmg} 傷害` });
   } else if (actionType === "defend") {
     const counterBase = playerDef * 0.85 + playerAtk * 0.35;
     enemyDmg = Math.max(8, Math.round(counterBase * (1 + profile.counterBonus)));
     enemy.hp = Math.max(0, enemy.hp - enemyDmg);
     battle.morale = Math.min(100, battle.morale + 28);
-    turnLogs.push(`第 ${battle.turn} 回合【堅守反擊】：舉盾穩陣並反擊 ${enemyDmg} 傷害`);
+    turnLogs.push({ type: "player", text: `第 ${battle.turn} 回合【堅守反擊】：舉盾穩陣並反擊 ${enemyDmg} 傷害` });
   } else if (actionType === "tactic") {
     state.food -= foodCost;
     const moraleBoost = battle.morale >= 50 ? 1.3 : 1.0;
@@ -484,24 +517,27 @@ export function battleAction(actionType) {
     const tacticScale = (1.15 + profile.tacticBonus + buffs.tacticBonus) * moraleBoost;
     enemyDmg = Math.max(18, Math.round((playerAtk + 16) * tacticScale - activeEnemyDef * 0.25));
     enemy.hp = Math.max(0, enemy.hp - enemyDmg);
-    turnLogs.push(
-      `第 ${battle.turn} 回合【火計奇襲】(-${foodCost} 糧)：火攻破甲造成 ${enemyDmg} 傷害！`
-    );
+    turnLogs.push({
+      type: "player",
+      text: `第 ${battle.turn} 回合【火計奇襲】(-${foodCost} 糧)：火攻破甲造成 ${enemyDmg} 傷害！`
+    });
 
     if (battle.intent === "charge" || battle.intent === "heavy") {
       intentBroken = true;
-      turnLogs.push("🔥 火計打亂敵軍陣腳，成功中斷敵軍蓄力重擊！");
+      turnLogs.push({ type: "event", text: "🔥 火計打亂敵軍陣腳，成功中斷敵軍蓄力重擊！" });
     }
 
     if (lore.charmDirectCapture && enemy.hp > 0 && (enemy.hp <= enemy.maxHp * 0.6 || Math.random() < 0.35)) {
       enemy.hp = 0;
-      turnLogs.push("💃 貂蟬施展【連環美人計】，呂布當場棄械倒戈歸降！");
+      turnLogs.push({ type: "capture", text: "💃 貂蟬施展【連環美人計】，呂布當場棄械倒戈歸降！" });
     }
   }
 
   if (enemy.hp <= 0) {
     return finalizeBattleOutcome(true, false, turnLogs);
   }
+
+  playAttackSound();
 
   const activeIntent = intentBroken ? "staggered" : battle.intent;
   const intentMult =
@@ -528,10 +564,12 @@ export function battleAction(actionType) {
   }
 
   state.attack = Math.max(0, state.attack - fixedLoss - extraLoss);
-  turnLogs.push(
-    `敵軍「${INTENT_LABELS[activeIntent].split("（")[0]}」：我軍損兵 ${fixedLoss + extraLoss}` +
+  turnLogs.push({
+    type: "enemy",
+    text:
+      `敵軍「${INTENT_LABELS[activeIntent].split("（")[0]}」：我軍損兵 ${fixedLoss + extraLoss}` +
       (absorbedByDianWei > 0 ? `（典韋護主替扛 ${absorbedByDianWei}）` : "")
-  );
+  });
 
   if (g) {
     let gDmg = Math.max(
@@ -542,26 +580,26 @@ export function battleAction(actionType) {
 
     if (lore.zhouYuZhugeClash) {
       gDmg += 8;
-      turnLogs.push("周瑜受諸葛亮刺激，心神受創額外 -8 HP");
+      turnLogs.push({ type: "enemy", text: "周瑜受諸葛亮刺激，心神受創額外 -8 HP" });
     }
     if (g.name === "黃忠" && battle.turn >= 4) {
       gDmg += 6;
-      turnLogs.push("黃忠年邁久戰力竭，額外 -6 HP");
+      turnLogs.push({ type: "enemy", text: "黃忠年邁久戰力竭，額外 -6 HP" });
     }
 
     g.hp -= gDmg;
-    turnLogs.push(`${g.name} 受到 ${gDmg} 傷害（剩 ${Math.max(0, g.hp)}/${g.maxHp}）`);
+    turnLogs.push({ type: "enemy", text: `${g.name} 受到 ${gDmg} 傷害（剩 ${Math.max(0, g.hp)}/${g.maxHp}）` });
 
     if (g.hp <= 0) {
-      turnLogs.push(`💀 ${g.name} 浴血戰死於沙場！`);
+      turnLogs.push({ type: "enemy", text: `💀 ${g.name} 浴血戰死於沙場！` });
       returnGeneralToPool(g);
       state.generals = state.generals.filter((x) => x !== g);
       state.activeGeneral = null;
     } else if (lore.guanYuBrotherClash) {
       g.loyalty = Math.max(0, g.loyalty - 8);
-      turnLogs.push(`關羽心念義兄，忠誠驟降為 ${g.loyalty}`);
+      turnLogs.push({ type: "enemy", text: `關羽心念義兄，忠誠驟降為 ${g.loyalty}` });
       if (g.loyalty < 40 && Math.random() < 0.45) {
-        turnLogs.push(`⚠️ 關羽「身在曹營心在漢」，當場掛印封金離去投奔劉備！`);
+        turnLogs.push({ type: "enemy", text: `⚠️ 關羽「身在曹營心在漢」，當場掛印封金離去投奔劉備！` });
         returnGeneralToPool(g);
         state.generals = state.generals.filter((x) => x !== g);
         state.activeGeneral = null;
@@ -570,12 +608,12 @@ export function battleAction(actionType) {
   }
 
   if (state.attack <= 0 && !state.activeGeneral) {
-    turnLogs.push("我軍兵盡將亡，無力再戰！");
+    turnLogs.push({ type: "enemy", text: "我軍兵盡將亡，無力再戰！" });
     return finalizeBattleOutcome(false, false, turnLogs);
   }
 
   battle.turn += 1;
   battle.intent = rollNextIntent(activeIntent, Boolean(enemy.generalName));
   battle.logs = turnLogs;
-  return turnLogs.join("\n");
+  return turnLogs[0].text;
 }
