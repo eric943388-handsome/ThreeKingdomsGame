@@ -9,6 +9,7 @@ import { buyFood, buyStone, buyHpPack, buyLoyaltyPack, buyExpPack } from "./syst
 import { developAtk, developDef } from "./systems/develop.js";
 import { useEliteScroll } from "./systems/eliteRecruit.js";
 import { loadGame, clearSave } from "./core/save.js";
+import { isAudioMuted, startBgm, toggleAudioMute } from "./systems/audio.js";
 
 const ITEM_NAMES = {
   hp: "補包",
@@ -19,6 +20,7 @@ const ITEM_NAMES = {
 document.addEventListener("DOMContentLoaded", initApp);
 
 function initApp() {
+  initAudio();
   initNavigation();
   initActions();
   initGenerals();
@@ -35,6 +37,30 @@ function initApp() {
     updateUI(loaded ? "已載入存檔！" : "開始你的三國之旅！");
   }
   if (!loaded) showIntro();
+}
+
+function updateAudioButton() {
+  const btn = document.getElementById("btnAudioToggle");
+  if (!btn) return;
+  const muted = isAudioMuted();
+  btn.textContent = muted ? "🔇 靜音" : "🔊 音樂";
+  btn.classList.toggle("is-muted", muted);
+}
+
+function initAudio() {
+  updateAudioButton();
+
+  const unlockAndStart = () => {
+    startBgm();
+    window.removeEventListener("pointerdown", unlockAndStart);
+  };
+  window.addEventListener("pointerdown", unlockAndStart);
+
+  document.getElementById("btnAudioToggle")?.addEventListener("click", (event) => {
+    event.stopPropagation();
+    toggleAudioMute();
+    updateAudioButton();
+  });
 }
 
 function initNavigation() {
