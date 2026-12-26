@@ -68,21 +68,21 @@ function generateEnemyStats(territory = 5) {
   let atkMin, atkMax, defMin, defMax;
 
   if (territory < 10) {
-    atkMin = 22; atkMax = 38; defMin = 18; defMax = 32;
+    atkMin = 42; atkMax = 58; defMin = 38; defMax = 52;
   } else if (territory < 20) {
-    atkMin = 42; atkMax = 68; defMin = 36; defMax = 60;
+    atkMin = 62; atkMax = 88; defMin = 56; defMax = 80;
   } else if (territory < 30) {
-    atkMin = 65; atkMax = 98; defMin = 56; defMax = 88;
+    atkMin = 85; atkMax = 118; defMin = 76; defMax = 108;
   } else if (territory < 40) {
     if (Math.random() < 0.5) {
-      atkMin = 85; atkMax = 145; defMin = 35; defMax = 65;
+      atkMin = 105; atkMax = 165; defMin = 55; defMax = 85;
     } else {
-      atkMin = 40; atkMax = 75; defMin = 80; defMax = 140;
+      atkMin = 60; atkMax = 95; defMin = 100; defMax = 160;
     }
   } else if (territory < 49) {
-    atkMin = 135; atkMax = 215; defMin = 120; defMax = 195;
+    atkMin = 155; atkMax = 235; defMin = 140; defMax = 215;
   } else {
-    atkMin = 210; atkMax = 290; defMin = 190; defMax = 270;
+    atkMin = 230; atkMax = 310; defMin = 210; defMax = 290;
   }
 
   const isBoss = isMilestoneCity(territory);
