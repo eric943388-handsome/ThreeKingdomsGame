@@ -25,8 +25,8 @@ import { showGameOverModal } from "../ui/modals.js";
 export const INTENT_LABELS = {
   strike: "全軍進攻（標準傷害）",
   guard: "架盾固守（防禦 +45%，輕擊）",
-  charge: "蓄力整陣（下回合將發動毀滅重擊）",
-  heavy: "毀滅重擊（超高傷害）",
+  charge: "蓄力整陣（輕微試探，下回合將發動毀滅重擊）",
+  heavy: "毀滅重擊（雙倍戰力・破甲 50%）",
   staggered: "陣腳大亂（攻勢減半）"
 };
 
@@ -611,7 +611,7 @@ export function battleAction(actionType, tacticId = null) {
   let enemyTurnWeakFactor = 1.0;
 
   if (actionType === "attack") {
-    const atkMult = 1.25 * (1 + profile.attackBonus);
+    const atkMult = 1.35 * (1 + profile.attackBonus);
     enemyLoss = calcTroopLoss(playerAtk, activeEnemyDef, atkMult, eProfile.damageTakenMult, profile.armorPierce);
     enemy.troops = Math.max(0, enemy.troops - enemyLoss);
     battle.morale = Math.min(100, battle.morale + 18);
@@ -620,14 +620,20 @@ export function battleAction(actionType, tacticId = null) {
       text: `第 ${battle.turn} 回合【猛攻】：擊潰敵軍 ${enemyLoss} 兵力（剩 ${enemy.troops}/${enemy.maxTroops}）`
     });
   } else if (actionType === "defend") {
-    const defendMult = 0.55 * (1 + profile.counterBonus);
-    enemyLoss = calcTroopLoss(playerAtk, activeEnemyDef, defendMult, eProfile.damageTakenMult, profile.armorPierce);
-    enemy.troops = Math.max(0, enemy.troops - enemyLoss);
-    battle.morale = Math.min(100, battle.morale + 28);
-    turnLogs.push({
-      type: "player",
-      text: `第 ${battle.turn} 回合【堅守反擊】：舉盾穩陣並反擊敵軍 ${enemyLoss} 兵力（剩 ${enemy.troops}/${enemy.maxTroops}）`
-    });
+    battle.morale = Math.min(100, battle.morale + 30);
+    if (profile.counterBonus > 0) {
+      enemyLoss = Math.max(1, calcTroopLoss(playerAtk, activeEnemyDef, profile.counterBonus * 0.45, eProfile.damageTakenMult, profile.armorPierce));
+      enemy.troops = Math.max(0, enemy.troops - enemyLoss);
+      turnLogs.push({
+        type: "player",
+        text: `第 ${battle.turn} 回合【堅守陣線】：舉盾固守（戰意 +30），武將技能反擊 ${enemyLoss} 兵力（剩 ${enemy.troops}/${enemy.maxTroops}）`
+      });
+    } else {
+      turnLogs.push({
+        type: "player",
+        text: `第 ${battle.turn} 回合【堅守陣線】：全軍舉盾固守（減傷 60%，戰意 +30）`
+      });
+    }
   } else if (actionType === "tactic" && selectedTactic) {
     state.food -= selectedTactic.effFoodCost;
     state.gold -= selectedTactic.effGoldCost;
@@ -691,8 +697,9 @@ export function battleAction(actionType, tacticId = null) {
   playAttackSound();
 
   const activeIntent = intentBroken ? "staggered" : battle.intent;
+  const isHeavy = activeIntent === "heavy";
   const intentMult =
-    activeIntent === "heavy" ? 1.65 :
+    activeIntent === "charge" ? 0.3 :
       activeIntent === "staggered" ? 0.5 :
         activeIntent === "guard" ? 0.65 : 1.0;
 
@@ -705,9 +712,11 @@ export function battleAction(actionType, tacticId = null) {
 
   const fixedMult = actionType === "attack" && g?.name === "張遼" ? 1.2 : 1.0;
   const extraMult = actionType === "attack" && g?.name === "張飛" ? 1.2 : 1.0;
+  const strikeAtk = isHeavy ? Math.round(effEnemyAtk * 2.0) : effEnemyAtk;
+  const enemyPierce = isHeavy ? Math.max(eProfile.armorPierce, 0.5) : eProfile.armorPierce;
   const enemyMult = intentMult * enemyTurnWeakFactor * (1 + eProfile.attackBonus + enemyLowHpBonus) * Math.max(fixedMult, extraMult);
 
-  let playerLoss = calcTroopLoss(effEnemyAtk, playerDef, enemyMult, defenseFactor, eProfile.armorPierce);
+  let playerLoss = calcTroopLoss(strikeAtk, playerDef, enemyMult, defenseFactor, enemyPierce);
 
   let absorbedByDianWei = 0;
   if (g?.name === "典韋" && playerLoss > 1) {

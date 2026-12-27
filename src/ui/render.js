@@ -247,15 +247,15 @@ function renderStrategists() {
   summaryEl.textContent = `目前自動生效被動總加成（${state.strategists.length} 位軍師）：${chips.join(" · ") || "無"}`;
 
   listEl.innerHTML = state.strategists
-    .map((s) => `
-      <article class="strategist-card">
+    .map((s, idx) => `
+      <article class="strategist-card" data-strategist-index="${idx}" role="button" tabindex="0">
         <div class="card-top">
           <span class="faction-mark">${FACTION_LABEL[s.faction] || "群"}</span>
           <span class="strategist-role">${s.role}</span>
         </div>
         <strong>${s.name}</strong>
         <p class="strategist-effect">${s.effectDesc}</p>
-        <p class="strategist-story">離隊事件【${s.leaveStoryTitle}】：${s.leaveStoryDesc}</p>
+        <p class="strategist-hint">點擊查看軍師列傳</p>
       </article>
     `)
     .join("");

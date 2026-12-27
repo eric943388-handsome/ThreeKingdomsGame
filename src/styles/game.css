@@ -804,6 +804,24 @@ h1 {
   line-height: 1.35;
 }
 
+.strategist-card {
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.strategist-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(230, 194, 122, 0.8);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+.strategist-hint {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #d9c7a2;
+  opacity: 0.78;
+}
+
 .ambush-banner {
   margin-top: 8px;
   padding: 7px 10px;

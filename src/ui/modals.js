@@ -114,10 +114,16 @@ export function showGeneralModal(general) {
     factionEl.textContent = `${FACTION_LABEL[general.faction] || "群雄"} · 武將列傳`;
   }
   document.getElementById("gmName").textContent = general.name;
-  document.getElementById("gmLevel").textContent =
-    `Lv.${general.level ?? 1}  EXP ${general.exp ?? 0}/${general.expToNext ?? 100}`;
-  document.getElementById("gmStats").textContent =
-    `HP ${general.hp ?? 0}/${general.maxHp ?? 0}    攻 ${general.atk ?? 0}    防 ${general.def ?? 0}    忠 ${general.loyalty ?? 0}`;
+  const levelEl = document.getElementById("gmLevel");
+  if (levelEl) {
+    levelEl.hidden = false;
+    levelEl.textContent = `Lv.${general.level ?? 1}  EXP ${general.exp ?? 0}/${general.expToNext ?? 100}`;
+  }
+  const statsEl = document.getElementById("gmStats");
+  if (statsEl) {
+    statsEl.hidden = false;
+    statsEl.textContent = `HP ${general.hp ?? 0}/${general.maxHp ?? 0}    攻 ${general.atk ?? 0}    防 ${general.def ?? 0}    忠 ${general.loyalty ?? 0}`;
+  }
 
   const loreEl = document.getElementById("gmLore");
   if (loreEl) loreEl.textContent = general.lore || "";
@@ -128,8 +134,11 @@ export function showGeneralModal(general) {
     flawEl.hidden = !general.flawDesc;
   }
 
-  document.getElementById("gmUpgrade").textContent =
-    `升階次數 ${general.upgrades?.times || 0}（下次升階需 ${getUpgradeCost(general)} 個經驗禮包）`;
+  const upgradeEl = document.getElementById("gmUpgrade");
+  if (upgradeEl) {
+    upgradeEl.hidden = false;
+    upgradeEl.textContent = `升階次數 ${general.upgrades?.times || 0}（下次升階需 ${getUpgradeCost(general)} 個經驗禮包）`;
+  }
 
   const skillBox = document.getElementById("gmSkills");
   if (!general.skills || general.skills.length === 0) {
@@ -138,6 +147,58 @@ export function showGeneralModal(general) {
     skillBox.innerHTML = general.skills
       .map((s) => `<p><b>${s.name}</b><small>${s.desc}</small></p>`)
       .join("");
+  }
+
+  modal.style.display = "flex";
+  modal.onclick = (event) => {
+    if (event.target === modal) modal.style.display = "none";
+  };
+  document.getElementById("closeGeneralModal").onclick = () => {
+    modal.style.display = "none";
+  };
+}
+
+export function showStrategistModal(strategist) {
+  if (!strategist || typeof document === "undefined") return;
+
+  const modal = document.getElementById("generalModal");
+  if (!modal) return;
+
+  const factionEl = document.getElementById("gmFaction");
+  if (factionEl) {
+    factionEl.textContent = `${FACTION_LABEL[strategist.faction] || "群雄"} · 軍師幕僚`;
+  }
+  document.getElementById("gmName").textContent = strategist.name;
+
+  const levelEl = document.getElementById("gmLevel");
+  if (levelEl) {
+    levelEl.hidden = false;
+    levelEl.textContent = `職司：${strategist.role || "幕僚"}（坐鎮帳下・自動生效）`;
+  }
+  const statsEl = document.getElementById("gmStats");
+  if (statsEl) {
+    statsEl.hidden = true;
+    statsEl.textContent = "";
+  }
+
+  const loreEl = document.getElementById("gmLore");
+  if (loreEl) loreEl.textContent = strategist.lore || "";
+
+  const skillBox = document.getElementById("gmSkills");
+  if (skillBox) {
+    skillBox.innerHTML = `<p><b>全軍被動增益</b><small>${strategist.effectDesc || "無"}</small></p>`;
+  }
+
+  // Intentionally hide defection trigger conditions so players discover them organically!
+  const flawEl = document.getElementById("gmFlaw");
+  if (flawEl) {
+    flawEl.textContent = "";
+    flawEl.hidden = true;
+  }
+  const upgradeEl = document.getElementById("gmUpgrade");
+  if (upgradeEl) {
+    upgradeEl.textContent = "軍師不可使用補包、封侯令或經驗禮包";
+    upgradeEl.hidden = false;
   }
 
   modal.style.display = "flex";

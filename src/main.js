@@ -1,7 +1,7 @@
 import { recruit } from "./systems/recruit.js";
 import { findEnemy, startBattle, battleAction, resolveRaidChoice } from "./systems/war.js";
 import { updateUI, showPage, showProfileTab, openTacticModal } from "./ui/render.js";
-import { showGeneralModal, exitActionMode } from "./ui/modals.js";
+import { showGeneralModal, showStrategistModal, exitActionMode } from "./ui/modals.js";
 import { startTutorial } from "./ui/tutorial.js";
 import { state, resetGame } from "./core/state.js";
 import { itemPool, sellItem, readAncientScroll } from "./systems/items.js";
@@ -255,6 +255,16 @@ function initGenerals() {
     if (!general) return;
     showGeneralModal(general);
     updateUI(`開啟武將卡: ${general.name}`);
+  });
+
+  document.getElementById("strategistsList")?.addEventListener("click", (event) => {
+    const card = event.target.closest(".strategist-card");
+    if (!card) return;
+    const idx = Number(card.dataset.strategistIndex);
+    const strategist = state.strategists[idx];
+    if (!strategist) return;
+    showStrategistModal(strategist);
+    updateUI(`開啟軍師卡: ${strategist.name}`);
   });
 }
 
