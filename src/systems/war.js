@@ -22,6 +22,7 @@ import { TACTICS, getTacticById } from "../data/tactics.js";
 import { playAttackSound, playBattleStartSound, playVictorySound, playDefeatSound, playDefectionTheme } from "./audio.js";
 import { showGameOverModal } from "../ui/modals.js";
 import { ACTION_LABEL, buildSpyReport, getEnemyAiProfile, getGeneralTraits } from "../data/traits.js";
+import { getScoutChancePct } from "./develop.js";
 
 export const INTENT_LABELS = {
   attack: "全軍猛攻",
@@ -260,9 +261,16 @@ function rollNextIntent(prevIntent, enemy = null, provoked = false) {
   return "sneak";
 }
 
+export function getTotalIntelChancePct(buffs = getStrategistBuffs()) {
+  const base = getScoutChancePct(state.scoutLevel || 0);
+  const spyBonus = buffs?.spyIntel ? 30 : 0;
+  return Math.min(80, base + spyBonus);
+}
+
 function makeSpyReport(trueIntent, buffs) {
-  if (!buffs?.spyIntel) return null;
-  return buildSpyReport(trueIntent, Math.random() < 0.8);
+  const pct = getTotalIntelChancePct(buffs);
+  if (Math.random() * 100 >= pct) return null;
+  return buildSpyReport(trueIntent, true);
 }
 
 function hasSellableAssets() {

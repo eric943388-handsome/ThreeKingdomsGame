@@ -54,7 +54,7 @@ const strategistTemplates = [
   {
     id: "jiaXu", name: "賈詡", faction: "wei", weight: 2,
     role: "穩軍心・防叛逃",
-    effectDesc: "大幅降低武將叛逃 (-60%)、戰後武將忠誠消耗減少 2 點；具備詞條【反間】（80% 窺看敵軍動向）；解鎖計策【離間攻心】",
+    effectDesc: "大幅降低武將叛逃 (-60%)、戰後武將忠誠消耗減少 2 點；具備詞條【反間】（情報率 +30%，最高 80%）；解鎖計策【離間攻心】",
     lore: "深諳亂世生存之道的毒士，能穩住將心卻絕不與主公同沉。",
     leaveStoryTitle: "明哲保身",
     leaveStoryDesc: "當領土 ≤ 3 或兵力過低時，可能看衰局勢默默離去",
@@ -106,7 +106,7 @@ const strategistTemplates = [
   {
     id: "chengYu", name: "程昱", faction: "wei", weight: 2,
     role: "反間・挑釁謀臣",
-    effectDesc: "具備詞條【反間】（80% 窺看敵軍動向）、每場勝場防禦 +2；解鎖計策【激將挑釁】",
+    effectDesc: "具備詞條【反間】（情報率 +30%，最高 80%）、每場勝場防禦 +2；解鎖計策【激將挑釁】",
     lore: "剛戾膽壯之奇謀老臣，擅窺敵軍虛實與激將誘敵。",
     leaveStoryTitle: "剛猛難容",
     leaveStoryDesc: "連戰失利時可能與主公政見不合辭官歸隱",
@@ -131,7 +131,7 @@ const strategistTemplates = [
   {
     id: "liRu", name: "李儒", faction: "qun", weight: 2,
     role: "反間・毒計奇襲",
-    effectDesc: "具備詞條【反間】（80% 窺看敵軍動向）、敵將收服率 +15%、我軍偷襲傷害 +18%；解鎖計策【鴆酒斷糧】",
+    effectDesc: "具備詞條【反間】（情報率 +30%，最高 80%）、敵將收服率 +15%、我軍偷襲傷害 +18%；解鎖計策【鴆酒斷糧】",
     lore: "陰冷狡黠之謀士，善以反間與毒謀瓦解敵軍防線。",
     leaveStoryTitle: "眾叛親離",
     leaveStoryDesc: "若帳下多名武將忠誠偏低，可能畏禍棄主潛逃",

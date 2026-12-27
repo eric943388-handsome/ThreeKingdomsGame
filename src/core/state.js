@@ -2,7 +2,8 @@ import { resetWarriorPools } from "../data/warriors.js";
 import { resetStrategistPool } from "../data/strategists.js";
 
 export const state = {
-  gold: 600,
+  gold: 700,
+  scoutLevel: 0,
   food: 100,
   stone: 100,
   attack: 20,
@@ -29,7 +30,8 @@ export const state = {
 };
 
 export function resetGame() {
-  state.gold = 600;
+  state.gold = 700;
+  state.scoutLevel = 0;
   state.food = 100;
   state.stone = 100;
   state.attack = 20;

@@ -1,4 +1,36 @@
 import { state } from "../core/state.js";
+import { confirmLowGoldSpend } from "../core/utils.js";
+import { playButtonClickSound, playCoinSound } from "./audio.js";
+
+export const MAX_SCOUT_LEVEL = 9; // Lv.0 = 5%, Lv.9 = 50%
+
+export function getScoutChancePct(level = state.scoutLevel || 0) {
+  return Math.min(50, 5 + Math.max(0, level) * 5);
+}
+
+export function getScoutUpgradeCost(level = state.scoutLevel || 0) {
+  const table = [60, 90, 130, 180, 240, 310, 400, 500, 620];
+  return table[level] ?? 620;
+}
+
+export function developScout() {
+  const lv = state.scoutLevel || 0;
+  if (lv >= MAX_SCOUT_LEVEL) {
+    return `斥候營已達最高等級（基礎情報率 50%）！`;
+  }
+  const cost = getScoutUpgradeCost(lv);
+  if (state.gold < cost) {
+    playButtonClickSound();
+    return `金幣不足！升級斥候營需要 ${cost} 金幣`;
+  }
+  if (!confirmLowGoldSpend(state.gold, cost, "升級斥候營")) {
+    return "已取消升級斥候營";
+  }
+  state.gold -= cost;
+  state.scoutLevel = lv + 1;
+  playCoinSound();
+  return `🕵️ 斥候營升級至 Lv.${state.scoutLevel}！基礎情報率提升至 ${getScoutChancePct(state.scoutLevel)}%`;
+}
 
 export function getDevelopAtkCost() {
   if (state.attack >= 150) return 100;

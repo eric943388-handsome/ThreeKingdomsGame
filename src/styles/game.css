@@ -573,6 +573,10 @@ h1 {
   gap: 14px;
 }
 
+.interior-castle-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .ware-scene,
 .command-scene {
   min-height: 84px;

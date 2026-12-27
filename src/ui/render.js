@@ -1,8 +1,14 @@
 import { state } from "../core/state.js";
 import { saveGame } from "../core/save.js";
-import { getDevelopAtkCost, getDevelopDefCost } from "../systems/develop.js";
+import {
+  MAX_SCOUT_LEVEL,
+  getDevelopAtkCost,
+  getDevelopDefCost,
+  getScoutChancePct,
+  getScoutUpgradeCost
+} from "../systems/develop.js";
 import { getUpgradeCost } from "../systems/items.js";
-import { INTENT_LABELS, getAvailableTactics, getEnemyCombatSnapshot } from "../systems/war.js";
+import { INTENT_LABELS, getAvailableTactics, getEnemyCombatSnapshot, getTotalIntelChancePct } from "../systems/war.js";
 import { evaluateEncounterLore } from "../systems/lore.js";
 import { getStrategistBuffs } from "../systems/strategist.js";
 import { getTacticById } from "../data/tactics.js";
@@ -104,8 +110,21 @@ export function updateUI(msg) {
 
   const atkCostEl = document.querySelector("#btnDevelopAtk small");
   const defCostEl = document.querySelector("#btnDevelopDef small");
+  const scoutBtn = document.getElementById("btnDevelopScout");
+  const scoutCostEl = document.querySelector("#btnDevelopScout small");
   if (atkCostEl) atkCostEl.textContent = `消耗 ${getDevelopAtkCost()} 糧食，兵力 +5`;
   if (defCostEl) defCostEl.textContent = `消耗 ${getDevelopDefCost()} 石頭，國防 +5`;
+  if (scoutBtn && scoutCostEl) {
+    const lv = state.scoutLevel || 0;
+    const curPct = getScoutChancePct(lv);
+    if (lv >= MAX_SCOUT_LEVEL) {
+      scoutBtn.disabled = true;
+      scoutCostEl.textContent = `已滿級｜基礎情報率 ${curPct}%`;
+    } else {
+      scoutBtn.disabled = false;
+      scoutCostEl.textContent = `Lv.${lv}（${curPct}% → ${getScoutChancePct(lv + 1)}%）· ${getScoutUpgradeCost(lv)} 金`;
+    }
+  }
 
   const availableTactics = getAvailableTactics();
   const tacticBtn = document.getElementById("btnTactic");
@@ -236,7 +255,7 @@ function renderStrategists() {
     b.defMult > 0 ? `防禦 +${Math.round(b.defMult * 100)}%` : null,
     b.attackBonus > 0 ? `猛攻 +${Math.round(b.attackBonus * 100)}%` : null,
     b.sneakBonus > 0 ? `偷襲 +${Math.round(b.sneakBonus * 100)}%` : null,
-    b.spyIntel > 0 ? `反間情報(80%)` : null,
+    b.spyIntel > 0 ? `反間（情報率 +30%）` : null,
     b.tacticBonus > 0 ? `火計 +${Math.round(b.tacticBonus * 100)}%` : null,
     b.tacticFoodSave > 0 ? `火計省糧 -${b.tacticFoodSave}` : null,
     b.goldBonus > 0 ? `金幣 +${Math.round(b.goldBonus * 100)}%` : null,
@@ -426,7 +445,7 @@ function renderBattle() {
     <div class="battle-intent-box ${b.spyReport ? "spy-report-box" : "intent-hidden-box"}">${
       b.spyReport
         ? `🕵️ <b>${b.spyReport}</b>`
-        : `敵軍動向：<b>不明</b>（具備「反間」詞條的軍師可窺探軍情）`
+        : `敵軍動向：<b>不明</b>（當前情報率 ${getTotalIntelChancePct()}%，可於將軍府升級斥候營）`
     }${b.provokedNext ? ` <span class="provoke-pill">已受挑釁</span>` : ""}</div>
     ${loreHtml}
     ${formatLogEntries(b.logs)}

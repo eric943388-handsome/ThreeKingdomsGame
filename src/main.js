@@ -7,7 +7,7 @@ import { state, resetGame } from "./core/state.js";
 import { itemPool, sellItem, readAncientScroll } from "./systems/items.js";
 import { sellGeneral, setActiveGeneral } from "./systems/general.js";
 import { buyFood, buyStone, buyHpPack, buyLoyaltyPack, buyExpPack } from "./systems/store.js";
-import { developAtk, developDef } from "./systems/develop.js";
+import { developAtk, developDef, developScout } from "./systems/develop.js";
 import { useEliteScroll } from "./systems/eliteRecruit.js";
 import { loadGame, clearSave } from "./core/save.js";
 import {
@@ -145,6 +145,7 @@ function initActions() {
   bindMessage("btnAttack", startBattle);
   bindMessage("btnDevelopAtk", developAtk);
   bindMessage("btnDevelopDef", developDef);
+  bindMessage("btnDevelopScout", developScout);
   bindMessage("btnBuyFood", buyFood);
   bindMessage("btnBuyStone", buyStone);
   bindMessage("btnBuyHpPack", buyHpPack);
