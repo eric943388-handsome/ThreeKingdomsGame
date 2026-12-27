@@ -1,6 +1,7 @@
 import { state, resetGame } from "../core/state.js";
 import { showPage, updateUI } from "./render.js";
 import { getUpgradeCost } from "../systems/items.js";
+import { getGeneralTraits } from "../data/traits.js";
 
 let typeWriterTimer = null;
 let gameOverTimer = null;
@@ -141,12 +142,18 @@ export function showGeneralModal(general) {
   }
 
   const skillBox = document.getElementById("gmSkills");
+  const traits = getGeneralTraits(general);
+  const traitHtml = traits.length
+    ? `<p><b>戰鬥詞條</b><small>${traits.map((t) => `【${t.name}】${t.desc}`).join("｜")}</small></p>`
+    : "";
   if (!general.skills || general.skills.length === 0) {
-    skillBox.textContent = "無技能";
+    skillBox.innerHTML = traitHtml || "無技能";
   } else {
-    skillBox.innerHTML = general.skills
-      .map((s) => `<p><b>${s.name}</b><small>${s.desc}</small></p>`)
-      .join("");
+    skillBox.innerHTML =
+      traitHtml +
+      general.skills
+        .map((s) => `<p><b>${s.name}</b><small>${s.desc}</small></p>`)
+        .join("");
   }
 
   modal.style.display = "flex";

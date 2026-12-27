@@ -7,6 +7,7 @@ import { evaluateEncounterLore } from "../systems/lore.js";
 import { getStrategistBuffs } from "../systems/strategist.js";
 import { getTacticById } from "../data/tactics.js";
 import { setBgmMode } from "../systems/audio.js";
+import { getEnemyAiProfile, getGeneralTraits } from "../data/traits.js";
 
 const ACTION_HINTS = {
   hp: "點武將使用：1 個補包回滿血量（軍師不可使用）",
@@ -234,6 +235,8 @@ function renderStrategists() {
   const chips = [
     b.defMult > 0 ? `防禦 +${Math.round(b.defMult * 100)}%` : null,
     b.attackBonus > 0 ? `猛攻 +${Math.round(b.attackBonus * 100)}%` : null,
+    b.sneakBonus > 0 ? `偷襲 +${Math.round(b.sneakBonus * 100)}%` : null,
+    b.spyIntel > 0 ? `反間情報(80%)` : null,
     b.tacticBonus > 0 ? `火計 +${Math.round(b.tacticBonus * 100)}%` : null,
     b.tacticFoodSave > 0 ? `火計省糧 -${b.tacticFoodSave}` : null,
     b.goldBonus > 0 ? `金幣 +${Math.round(b.goldBonus * 100)}%` : null,
@@ -334,9 +337,11 @@ function renderEnemy() {
 
   const e = state.currentEnemy;
   const snap = getEnemyCombatSnapshot(e, 1);
+  const aiProfile = e.generalName ? getEnemyAiProfile(e.generalName) : null;
   const lore = evaluateEncounterLore(state.activeGeneral, e);
   const factionBadge = e.faction ? `<span class="faction-mark">${FACTION_LABEL[e.faction] || "群"}</span>` : "";
   const levelBadge = e.generalLevel ? `<span class="level-mark">Lv.${e.generalLevel} 有機會收服</span>` : "";
+  const styleBadge = aiProfile ? `<span class="ai-style-pill">${aiProfile.label}</span>` : "";
   const skillHtml = snap.general?.skills?.length
     ? `<div class="lore-tag-list">${snap.general.skills.map((s) => `<div class="lore-tag enemy-skill-tag">敵將技能【${s.name}】：${s.desc}</div>`).join("")}</div>`
     : "";
@@ -347,7 +352,7 @@ function renderEnemy() {
   enemyEl.innerHTML = `
     <div class="battle-head-row">
       <p class="enemy-kicker">${e.isBoss ? "守關強敵" : e.generalName ? "名將鎮守" : "敵軍偵察"}</p>
-      <div>${factionBadge} ${levelBadge}</div>
+      <div>${factionBadge} ${levelBadge} ${styleBadge}</div>
     </div>
     <strong>${e.title}</strong>
     <div class="enemy-stats">
@@ -418,7 +423,11 @@ function renderBattle() {
         </div>
       </div>
     </div>
-    <div class="battle-intent-box">敵軍下回合意圖：<b>${INTENT_LABELS[b.intent] || b.intent}</b></div>
+    <div class="battle-intent-box ${b.spyReport ? "spy-report-box" : "intent-hidden-box"}">${
+      b.spyReport
+        ? `🕵️ <b>${b.spyReport}</b>`
+        : `敵軍動向：<b>不明</b>（具備「反間」詞條的軍師可窺探軍情）`
+    }${b.provokedNext ? ` <span class="provoke-pill">已受挑釁</span>` : ""}</div>
     ${loreHtml}
     ${formatLogEntries(b.logs)}
   `;
@@ -521,6 +530,7 @@ function renderGenerals() {
         <span>血 ${g.hp}/${g.maxHp}</span>
         <span>忠 ${g.loyalty}</span>
       </div>
+      ${getGeneralTraits(g).length ? `<div class="trait-chips">${getGeneralTraits(g).map((t) => `<span class="trait-chip" title="${t.desc}">${t.name}</span>`).join("")}</div>` : ""}
       ${g.flawDesc ? `<p class="card-flaw">弱點：${g.flawDesc}</p>` : ""}
       <p class="card-upgrade">升階 ${g.upgrades?.times || 0} 次 · 下次需 ${getUpgradeCost(g)} 經驗禮包</p>
       <div class="card-actions">

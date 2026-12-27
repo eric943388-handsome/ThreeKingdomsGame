@@ -21,14 +21,43 @@ import {
 import { TACTICS, getTacticById } from "../data/tactics.js";
 import { playAttackSound, playBattleStartSound, playVictorySound, playDefeatSound, playDefectionTheme } from "./audio.js";
 import { showGameOverModal } from "../ui/modals.js";
+import { ACTION_LABEL, buildSpyReport, getEnemyAiProfile, getGeneralTraits } from "../data/traits.js";
 
 export const INTENT_LABELS = {
-  strike: "全軍進攻（標準傷害）",
-  guard: "架盾固守（防禦 +45%，輕擊）",
-  charge: "蓄力整陣（輕微試探，下回合將發動毀滅重擊）",
-  heavy: "毀滅重擊（雙倍戰力・破甲 50%）",
-  staggered: "陣腳大亂（攻勢減半）"
+  attack: "全軍猛攻",
+  strike: "全軍猛攻",
+  defend: "舉盾堅守",
+  guard: "舉盾堅守",
+  sneak: "暗度偷襲",
+  charge: "蓄力整陣",
+  heavy: "毀滅重擊",
+  staggered: "陣腳大亂"
 };
+
+function normalizeIntent(raw) {
+  if (raw === "strike") return "attack";
+  if (raw === "guard") return "defend";
+  return raw;
+}
+
+function getTraitSet(general) {
+  return new Set(getGeneralTraits(general).map((t) => t.id));
+}
+
+function resolveRpsMatchup(playerMove, enemyMove) {
+  if (playerMove === "tactic") return "tactic";
+  const eMove = enemyMove === "heavy" ? "attack" : enemyMove === "charge" ? "charge" : normalizeIntent(enemyMove);
+  if (eMove === "charge" || eMove === "staggered") return "neutral";
+  if (playerMove === eMove) return "tie";
+  if (
+    (playerMove === "attack" && eMove === "sneak") ||
+    (playerMove === "sneak" && eMove === "defend") ||
+    (playerMove === "defend" && eMove === "attack")
+  ) {
+    return "win";
+  }
+  return "lose";
+}
 
 function calculateEscapeChance(loyalty, riskMult = 1, floor = 0, escapeReduce = 0) {
   const normalized = Math.max(0, 1 - loyalty / 100);
@@ -211,12 +240,29 @@ function getGeneralCombatProfile(general, turn) {
   return profile;
 }
 
-function rollNextIntent(prevIntent, hasGeneral) {
+function rollNextIntent(prevIntent, enemy = null, provoked = false) {
   if (prevIntent === "charge") return "heavy";
-  const r = Math.random();
-  if (r < (hasGeneral ? 0.34 : 0.22)) return "charge";
-  if (r < 0.6) return "guard";
-  return "strike";
+  if (provoked) {
+    return Math.random() < 0.8 ? "attack" : Math.random() < 0.5 ? "sneak" : "defend";
+  }
+  const hasGeneral = Boolean(enemy?.generalName);
+  if (hasGeneral && Math.random() < (enemy.isBoss ? 0.24 : 0.16)) {
+    return "charge";
+  }
+  if (!hasGeneral && Math.random() < 0.12) {
+    return "charge";
+  }
+  const ai = getEnemyAiProfile(enemy?.generalName);
+  const total = ai.attack + ai.defend + ai.sneak;
+  const r = Math.random() * total;
+  if (r < ai.attack) return "attack";
+  if (r < ai.attack + ai.defend) return "defend";
+  return "sneak";
+}
+
+function makeSpyReport(trueIntent, buffs) {
+  if (!buffs?.spyIntel) return null;
+  return buildSpyReport(trueIntent, Math.random() < 0.8);
 }
 
 function hasSellableAssets() {
@@ -338,6 +384,7 @@ export function startBattle(options = {}) {
     initialLogs.push({ type: "enemy", text: "⚠️ 【遭逢埋伏】伏兵四起、退路已斷！本戰無法撤退或返回大街！" });
   }
 
+  const initialIntent = rollNextIntent(null, enemy, false);
   state.lastBattleResult = null;
   state.battle = {
     enemy,
@@ -345,7 +392,9 @@ export function startBattle(options = {}) {
     morale: 20,
     startPlayerTroops: Math.max(1, state.attack),
     isAmbush,
-    intent: rollNextIntent(null, Boolean(enemy.generalName)),
+    provokedNext: false,
+    intent: initialIntent,
+    spyReport: makeSpyReport(initialIntent, buffs),
     logs: initialLogs
   };
 
@@ -603,35 +652,89 @@ export function battleAction(actionType, tacticId = null) {
   const effEnemyDef = Math.round(
     (enemyBaseDef + (eg ? (eg.def ?? 0) : 0)) * eProfile.defMult * lore.enemyDefMult
   );
-  const activeEnemyDef = battle.intent === "guard" ? Math.round(effEnemyDef * 1.45) : effEnemyDef;
+  const gTraits = getTraitSet(g);
+  const eTraits = getTraitSet(eg);
+  const enemyMove = normalizeIntent(battle.intent);
+  const matchup = resolveRpsMatchup(actionType, enemyMove);
+
+  const activeEnemyDef = enemyMove === "defend" && actionType !== "sneak"
+    ? Math.round(effEnemyDef * 1.45)
+    : effEnemyDef;
 
   let enemyLoss = 0;
   let intentBroken = false;
   let turnShield = 0;
   let enemyTurnWeakFactor = 1.0;
+  let triggeredProvoke = false;
+
+  // Player morale passive from 激昂 trait
+  if (gTraits.has("fervor")) {
+    battle.morale = Math.min(100, battle.morale + 6);
+  }
+
+  let rpsBanner = "";
+  let pRpsMult = 1.0;
+  let eRpsMult = 1.0;
+  if (matchup === "win") {
+    rpsBanner = `【相剋制勝】我軍${ACTION_LABEL[actionType]}剋制敵軍${ACTION_LABEL[enemyMove]}！`;
+    pRpsMult = 1.42 * (gTraits.has("counter") ? 1.15 : 1.0);
+    eRpsMult = 0.45;
+  } else if (matchup === "lose") {
+    rpsBanner = `【遭敵剋制】我軍${ACTION_LABEL[actionType]}被敵軍${ACTION_LABEL[enemyMove]}反制！`;
+    pRpsMult = 0.62;
+    eRpsMult = 1.32 * (eTraits.has("counter") ? 1.15 : 1.0);
+  } else if (matchup === "tie") {
+    rpsBanner = `【同招對峙】雙方皆採${ACTION_LABEL[actionType]}！`;
+  }
+
+  if (rpsBanner) {
+    turnLogs.push({ type: matchup === "win" ? "capture" : matchup === "lose" ? "enemy" : "event", text: rpsBanner });
+  }
 
   if (actionType === "attack") {
-    const atkMult = 1.35 * (1 + profile.attackBonus);
+    const traitBonus = gTraits.has("breaker") ? 1.2 : 1.0;
+    const atkMult = 1.35 * (1 + profile.attackBonus) * traitBonus * pRpsMult;
     enemyLoss = calcTroopLoss(playerAtk, activeEnemyDef, atkMult, eProfile.damageTakenMult, profile.armorPierce);
     enemy.troops = Math.max(0, enemy.troops - enemyLoss);
     battle.morale = Math.min(100, battle.morale + 18);
     turnLogs.push({
       type: "player",
-      text: `第 ${battle.turn} 回合【猛攻】：擊潰敵軍 ${enemyLoss} 兵力（剩 ${enemy.troops}/${enemy.maxTroops}）`
+      text: `第 ${battle.turn} 回合【猛攻】${gTraits.has("breaker") ? "(陷陣)" : ""}：擊潰敵軍 ${enemyLoss} 兵力（剩 ${enemy.troops}/${enemy.maxTroops}）`
+    });
+  } else if (actionType === "sneak") {
+    const traitBonus = gTraits.has("raider") ? 1.22 : 1.0;
+    const pierceBonus = matchup === "win" ? 0.4 : 0.15;
+    const sneakMult = 1.05 * (1 + (buffs.sneakBonus || 0)) * traitBonus * pRpsMult;
+    const totalPierce = Math.min(0.85, profile.armorPierce + pierceBonus);
+    enemyLoss = calcTroopLoss(playerAtk, activeEnemyDef, sneakMult, eProfile.damageTakenMult, totalPierce);
+    enemy.troops = Math.max(0, enemy.troops - enemyLoss);
+    battle.morale = Math.min(100, battle.morale + (matchup === "win" ? 24 : 12));
+    turnLogs.push({
+      type: "player",
+      text: `第 ${battle.turn} 回合【偷襲】${gTraits.has("raider") ? "(奇襲)" : ""}：繞側擊潰敵軍 ${enemyLoss} 兵力（剩 ${enemy.troops}/${enemy.maxTroops}）`
     });
   } else if (actionType === "defend") {
-    battle.morale = Math.min(100, battle.morale + 30);
-    if (profile.counterBonus > 0) {
-      enemyLoss = Math.max(1, calcTroopLoss(playerAtk, activeEnemyDef, profile.counterBonus * 0.45, eProfile.damageTakenMult, profile.armorPierce));
+    const moraleGain = matchup === "win" ? 35 : 22;
+    battle.morale = Math.min(100, battle.morale + moraleGain);
+    if (matchup === "win") {
+      const counterMult = 0.28 + profile.counterBonus * 0.45;
+      enemyLoss = Math.max(1, calcTroopLoss(playerAtk, activeEnemyDef, counterMult, eProfile.damageTakenMult, profile.armorPierce));
       enemy.troops = Math.max(0, enemy.troops - enemyLoss);
       turnLogs.push({
         type: "player",
-        text: `第 ${battle.turn} 回合【堅守陣線】：舉盾固守（戰意 +30），武將技能反擊 ${enemyLoss} 兵力（剩 ${enemy.troops}/${enemy.maxTroops}）`
+        text: `第 ${battle.turn} 回合【堅守】：成功架擋猛攻（戰意 +${moraleGain}），反震敵軍 ${enemyLoss} 兵力（剩 ${enemy.troops}/${enemy.maxTroops}）`
+      });
+    } else if (profile.counterBonus > 0) {
+      enemyLoss = Math.max(1, calcTroopLoss(playerAtk, activeEnemyDef, profile.counterBonus * 0.35, eProfile.damageTakenMult, profile.armorPierce));
+      enemy.troops = Math.max(0, enemy.troops - enemyLoss);
+      turnLogs.push({
+        type: "player",
+        text: `第 ${battle.turn} 回合【堅守】：舉盾固守（戰意 +${moraleGain}），武將反擊 ${enemyLoss} 兵力`
       });
     } else {
       turnLogs.push({
         type: "player",
-        text: `第 ${battle.turn} 回合【堅守陣線】：全軍舉盾固守（減傷 60%，戰意 +30）`
+        text: `第 ${battle.turn} 回合【堅守】：全軍舉盾固守（戰意 +${moraleGain}）`
       });
     }
   } else if (actionType === "tactic" && selectedTactic) {
@@ -670,13 +773,17 @@ export function battleAction(actionType, tacticId = null) {
       enemy.atkDebuffMult = Math.max(0.4, (enemy.atkDebuffMult ?? 1) * (1 - selectedTactic.permWeakenAtk));
       turnLogs.push({ type: "event", text: `敵軍軍心動搖，攻擊力永久下降 ${Math.round(selectedTactic.permWeakenAtk * 100)}%！` });
     }
+    if (selectedTactic.provokeChance) {
+      triggeredProvoke = true;
+      turnLogs.push({ type: "event", text: "🗣️ 挑釁成功！敵軍主將大怒，下回合極高機率發動【猛攻】！" });
+    }
     if (selectedTactic.weakenEnemyTurn) {
       enemyTurnWeakFactor = selectedTactic.weakenEnemyTurn;
     }
     if (selectedTactic.turnShield) {
       turnShield = selectedTactic.turnShield;
     }
-    if (selectedTactic.interrupts && (battle.intent === "charge" || battle.intent === "heavy")) {
+    if (selectedTactic.interrupts && (enemyMove === "charge" || enemyMove === "heavy")) {
       intentBroken = true;
       turnLogs.push({ type: "event", text: "🔥 計策奏效！成功中斷敵軍蓄力重擊！" });
     }
@@ -696,41 +803,59 @@ export function battleAction(actionType, tacticId = null) {
 
   playAttackSound();
 
-  const activeIntent = intentBroken ? "staggered" : battle.intent;
+  const activeIntent = intentBroken ? "staggered" : enemyMove;
   const isHeavy = activeIntent === "heavy";
   const intentMult =
     activeIntent === "charge" ? 0.3 :
       activeIntent === "staggered" ? 0.5 :
-        activeIntent === "guard" ? 0.65 : 1.0;
+        activeIntent === "defend" ? 0.55 :
+          activeIntent === "sneak" ? 0.95 : 1.0;
 
-  let defenseFactor = 1.0;
-  if (actionType === "defend") {
-    defenseFactor = g?.name === "夏侯惇" ? 0.55 : g?.name === "于禁" ? 0.32 : 0.4;
-  } else if (turnShield > 0) {
-    defenseFactor = 1 - turnShield;
-  }
-
-  const fixedMult = actionType === "attack" && g?.name === "張遼" ? 1.2 : 1.0;
-  const extraMult = actionType === "attack" && g?.name === "張飛" ? 1.2 : 1.0;
-  const strikeAtk = isHeavy ? Math.round(effEnemyAtk * 2.0) : effEnemyAtk;
-  const enemyPierce = isHeavy ? Math.max(eProfile.armorPierce, 0.5) : eProfile.armorPierce;
-  const enemyMult = intentMult * enemyTurnWeakFactor * (1 + eProfile.attackBonus + enemyLowHpBonus) * Math.max(fixedMult, extraMult);
-
-  let playerLoss = calcTroopLoss(strikeAtk, playerDef, enemyMult, defenseFactor, enemyPierce);
-
+  let playerLoss = 0;
   let absorbedByDianWei = 0;
-  if (g?.name === "典韋" && playerLoss > 1) {
-    absorbedByDianWei = Math.ceil(playerLoss * 0.4);
-    playerLoss -= absorbedByDianWei;
-  }
 
-  state.attack = Math.max(0, state.attack - playerLoss);
-  turnLogs.push({
-    type: "enemy",
-    text:
-      `敵軍「${INTENT_LABELS[activeIntent].split("（")[0]}」${eg && eProfile.attackBonus > 0 ? "（敵將技能加成！）" : ""}：我軍損兵 ${playerLoss}（剩 ${state.attack}）` +
-      (absorbedByDianWei > 0 ? `（典韋護主替扛 ${absorbedByDianWei}）` : "")
-  });
+  if (actionType === "defend" && activeIntent === "defend") {
+    turnLogs.push({ type: "event", text: "雙方舉盾對峙，各自整軍回氣，無人損兵！" });
+  } else {
+    let defenseFactor = 1.0;
+    if (actionType === "defend") {
+      defenseFactor = g?.name === "夏侯惇" ? 0.55 : g?.name === "于禁" ? 0.32 : 0.4;
+      if (gTraits.has("endure")) defenseFactor *= 0.8;
+      if (matchup === "win") defenseFactor *= 0.72;
+    } else if (turnShield > 0) {
+      defenseFactor = 1 - turnShield;
+    }
+
+    const fixedMult = actionType === "attack" && g?.name === "張遼" ? 1.2 : 1.0;
+    const extraMult = actionType === "attack" && g?.name === "張飛" ? 1.2 : 1.0;
+    const strikeAtk = isHeavy ? Math.round(effEnemyAtk * 2.0) : effEnemyAtk;
+    const enemySneakPierce = activeIntent === "sneak" ? (actionType === "defend" ? 0.45 : 0.15) : 0;
+    const enemyPierce = isHeavy
+      ? Math.max(eProfile.armorPierce, 0.5)
+      : Math.min(0.8, Math.max(eProfile.armorPierce, enemySneakPierce));
+    const eTraitBonus =
+      activeIntent === "attack" && eTraits.has("breaker") ? 1.2 :
+        activeIntent === "sneak" && eTraits.has("raider") ? 1.22 : 1.0;
+    const enemyMult = intentMult * enemyTurnWeakFactor * eRpsMult * eTraitBonus * (1 + eProfile.attackBonus + enemyLowHpBonus) * Math.max(fixedMult, extraMult);
+
+    playerLoss = calcTroopLoss(strikeAtk, playerDef, enemyMult, defenseFactor, enemyPierce);
+    if (gTraits.has("ironwall") && playerLoss > 1) {
+      playerLoss -= 1;
+    }
+
+    if (g?.name === "典韋" && playerLoss > 1) {
+      absorbedByDianWei = Math.ceil(playerLoss * 0.4);
+      playerLoss -= absorbedByDianWei;
+    }
+
+    state.attack = Math.max(0, state.attack - playerLoss);
+    turnLogs.push({
+      type: "enemy",
+      text:
+        `敵軍「${INTENT_LABELS[activeIntent].split("（")[0]}」${eg && eProfile.attackBonus > 0 ? "（敵將技能加成！）" : ""}：我軍損兵 ${playerLoss}（剩 ${state.attack}）` +
+        (absorbedByDianWei > 0 ? `（典韋護主替扛 ${absorbedByDianWei}）` : "")
+    });
+  }
 
   if (g) {
     let gDmg = Math.max(2, Math.round(playerLoss * 2 * profile.damageTakenMult) + absorbedByDianWei * 2);
@@ -772,7 +897,9 @@ export function battleAction(actionType, tacticId = null) {
   }
 
   battle.turn += 1;
-  battle.intent = rollNextIntent(activeIntent, Boolean(enemy.generalName));
+  battle.provokedNext = triggeredProvoke;
+  battle.intent = rollNextIntent(activeIntent, enemy, triggeredProvoke);
+  battle.spyReport = makeSpyReport(battle.intent, buffs);
   battle.logs = turnLogs;
   return turnLogs[0].text;
 }

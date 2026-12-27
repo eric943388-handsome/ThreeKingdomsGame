@@ -54,13 +54,14 @@ const strategistTemplates = [
   {
     id: "jiaXu", name: "賈詡", faction: "wei", weight: 2,
     role: "穩軍心・防叛逃",
-    effectDesc: "大幅降低武將叛逃 (-60%)、戰後武將忠誠消耗減少 2 點；解鎖計策【離間攻心】",
+    effectDesc: "大幅降低武將叛逃 (-60%)、戰後武將忠誠消耗減少 2 點；具備詞條【反間】（80% 窺看敵軍動向）；解鎖計策【離間攻心】",
     lore: "深諳亂世生存之道的毒士，能穩住將心卻絕不與主公同沉。",
     leaveStoryTitle: "明哲保身",
     leaveStoryDesc: "當領土 ≤ 3 或兵力過低時，可能看衰局勢默默離去",
     buffs: {
       escapeReduce: 0.6,
-      loyaltySave: 2
+      loyaltySave: 2,
+      spyIntel: 1
     }
   },
   {
@@ -100,6 +101,57 @@ const strategistTemplates = [
       winAtkBonus: 3,
       winDefBonus: 2,
       escapeReduce: 0.25
+    }
+  },
+  {
+    id: "chengYu", name: "程昱", faction: "wei", weight: 2,
+    role: "反間・挑釁謀臣",
+    effectDesc: "具備詞條【反間】（80% 窺看敵軍動向）、每場勝場防禦 +2；解鎖計策【激將挑釁】",
+    lore: "剛戾膽壯之奇謀老臣，擅窺敵軍虛實與激將誘敵。",
+    leaveStoryTitle: "剛猛難容",
+    leaveStoryDesc: "連戰失利時可能與主公政見不合辭官歸隱",
+    buffs: {
+      spyIntel: 1,
+      winDefBonus: 2
+    }
+  },
+  {
+    id: "luSu", name: "魯肅", faction: "wu", weight: 2,
+    role: "聯盟・理財安撫",
+    effectDesc: "勝場金幣 +20%、武將忠誠消耗 -2、降低叛逃 (-30%)；解鎖計策【合縱連橫】",
+    lore: "忠厚長者之風，長於合縱聯盟與安定軍心。",
+    leaveStoryTitle: "折節歸隱",
+    leaveStoryDesc: "與周瑜意見相左時偶有掛冠求去之意",
+    buffs: {
+      goldBonus: 0.2,
+      loyaltySave: 2,
+      escapeReduce: 0.3
+    }
+  },
+  {
+    id: "liRu", name: "李儒", faction: "qun", weight: 2,
+    role: "反間・毒計奇襲",
+    effectDesc: "具備詞條【反間】（80% 窺看敵軍動向）、敵將收服率 +15%、我軍偷襲傷害 +18%；解鎖計策【鴆酒斷糧】",
+    lore: "陰冷狡黠之謀士，善以反間與毒謀瓦解敵軍防線。",
+    leaveStoryTitle: "眾叛親離",
+    leaveStoryDesc: "若帳下多名武將忠誠偏低，可能畏禍棄主潛逃",
+    buffs: {
+      spyIntel: 1,
+      captureBonus: 0.15,
+      sneakBonus: 0.18
+    }
+  },
+  {
+    id: "simaHui", name: "司馬徽", faction: "qun", weight: 3,
+    role: "水鏡・薦賢尋寶",
+    effectDesc: "敵將收服率 +20%、掉寶率 +18%、埋伏機率 -30%",
+    lore: "隱居荊州之水鏡先生，識盡天下英才，好薦賢能。",
+    leaveStoryTitle: "歸隱山林",
+    leaveStoryDesc: "天下漸定後可能飄然歸隱，不再問世事",
+    buffs: {
+      captureBonus: 0.2,
+      dropBonus: 0.18,
+      ambushReduce: 0.3
     }
   }
 ];

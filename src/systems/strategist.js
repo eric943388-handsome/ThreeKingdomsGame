@@ -45,6 +45,7 @@ export function getStrategistBuffs() {
   const total = {
     defMult: 0,
     attackBonus: 0,
+    sneakBonus: 0,
     tacticBonus: 0,
     tacticFoodSave: 0,
     goldBonus: 0,
@@ -56,7 +57,8 @@ export function getStrategistBuffs() {
     loyaltySave: 0,
     ambushReduce: 0,
     raidReduce: 0,
-    escapeReduce: 0
+    escapeReduce: 0,
+    spyIntel: 0
   };
 
   for (const s of state.strategists || []) {

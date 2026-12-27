@@ -7,6 +7,7 @@ import {
 } from "../data/warriors.js";
 import { weightedRandom } from "../core/utils.js";
 import { getGeneralQuality } from "./quality.js";
+import { GENERAL_DEFAULT_TRAITS } from "../data/traits.js";
 
 function findOriginal(name, pool) {
   return pool.find((g) => g.name === name);
@@ -29,6 +30,9 @@ export function createGeneralInstance(template, options = {}) {
   instance.skills = Array.isArray(instance.skills) ? instance.skills : [];
   instance.lore = instance.lore || "";
   instance.flawDesc = instance.flawDesc || "";
+  instance.traits = Array.isArray(instance.traits) && instance.traits.length > 0
+    ? instance.traits
+    : [...(GENERAL_DEFAULT_TRAITS[instance.name] || [])];
 
   const targetLevel = Math.max(1, options.level ?? 1);
   for (let lvl = 1; lvl < targetLevel; lvl += 1) {
@@ -107,7 +111,10 @@ export function normalizeGeneral(general) {
     flawDesc: general.flawDesc ?? template?.flawDesc ?? "",
     skills: Array.isArray(general.skills) && general.skills.length > 0
       ? general.skills
-      : structuredClone(template?.skills || [])
+      : structuredClone(template?.skills || []),
+    traits: Array.isArray(general.traits) && general.traits.length > 0
+      ? general.traits
+      : [...(GENERAL_DEFAULT_TRAITS[general.name || template?.name] || [])]
   };
   merged.quality = getGeneralQuality(merged);
   return merged;

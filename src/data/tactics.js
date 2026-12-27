@@ -64,6 +64,48 @@ export const TACTICS = {
     armorIgnore: 0.6,
     moraleGain: 35
   },
+  provokeTaunt: {
+    id: "provokeTaunt",
+    name: "激將挑釁",
+    source: "strategist",
+    strategistName: "程昱",
+    foodCost: 12,
+    goldCost: 0,
+    desc: "輕擊擾敵並激怒主將，大幅提高敵軍下回合選擇「猛攻」的機率（80%），戰意 +20",
+    powerMult: 0.6,
+    interrupts: false,
+    armorIgnore: 0.4,
+    moraleGain: 20,
+    provokeChance: 0.8
+  },
+  coalitionBond: {
+    id: "coalitionBond",
+    name: "合縱連橫",
+    source: "strategist",
+    strategistName: "魯肅",
+    foodCost: 10,
+    goldCost: 0,
+    desc: "穩住軍陣並回復武將 20 HP，本回合減傷 50% 且戰意 +25",
+    powerMult: 0.7,
+    healGeneral: 20,
+    turnShield: 0.5,
+    moraleGain: 25,
+    interrupts: false,
+    armorIgnore: 0.5
+  },
+  toxicPlot: {
+    id: "toxicPlot",
+    name: "鴆酒斷糧",
+    source: "strategist",
+    strategistName: "李儒",
+    foodCost: 0,
+    goldCost: 20,
+    desc: "花費 20 金幣派細作下毒斷糧，中斷蓄力並永久削弱敵軍 22% 攻擊力",
+    powerMult: 1.05,
+    interrupts: true,
+    armorIgnore: 0.7,
+    permWeakenAtk: 0.22
+  },
 
   // 古老兵書永久習得計策（學過永久保留）
   sunTzuFire: {

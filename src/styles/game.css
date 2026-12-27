@@ -610,8 +610,13 @@ h1 {
 
 .battle-actions-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.command-sneak.command-scene {
+  background: linear-gradient(160deg, rgba(28, 78, 92, 0.88), rgba(10, 28, 36, 0.94));
+  border-color: rgba(110, 212, 232, 0.72);
 }
 
 .command-tactic.command-scene {
@@ -1818,6 +1823,55 @@ body.action-mode-active .subtab-group {
   background: rgba(127, 29, 29, 0.38);
   border-color: rgba(248, 113, 113, 0.55);
   color: #fee2e2;
+}
+
+.trait-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.trait-chip {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(230, 194, 122, 0.16);
+  border: 1px solid rgba(230, 194, 122, 0.5);
+  color: #f6d58b;
+}
+
+.ai-style-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(217, 119, 6, 0.3);
+  border: 1px solid rgba(251, 191, 36, 0.6);
+  color: #fde68a;
+}
+
+.spy-report-box {
+  border-color: rgba(110, 212, 232, 0.6) !important;
+  background: rgba(14, 42, 52, 0.62) !important;
+  color: #cffafe;
+}
+
+.intent-hidden-box {
+  opacity: 0.9;
+}
+
+.provoke-pill {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  background: rgba(220, 38, 38, 0.35);
+  border: 1px solid rgba(248, 113, 113, 0.7);
+  color: #fecaca;
 }
 
 @media (max-width: 800px) {

@@ -168,6 +168,142 @@ const normalTemplates = [
         effect: { target: "atk", multiply: 1.1 }
       }
     ]
+  },
+  {
+    id: "caoRen", name: "曹仁", faction: "wei",
+    atk: 24, hp: 105, maxHp: 105, def: 22, loyalty: 96,
+    weight: 3, level: 1, exp: 0, expToNext: 90,
+    upgrades: { times: 0 },
+    lore: "曹魏第一守城名將，鎮守南郡、樊城屹立不倒，穩重如山。",
+    flawDesc: "攻城爆發較溫和，但守禦極為難破",
+    skills: [
+      {
+        id: "ironFortress",
+        name: "八門金鎖",
+        desc: "防禦力提升 22%，受傷減少 15%",
+        type: "passive",
+        effect: { target: "def", multiply: 1.22 }
+      }
+    ]
+  },
+  {
+    id: "haoZhao", name: "郝昭", faction: "wei",
+    atk: 22, hp: 98, maxHp: 98, def: 24, loyalty: 98,
+    weight: 3, level: 1, exp: 0, expToNext: 85,
+    upgrades: { times: 0 },
+    lore: "區區千餘兵死守陳倉二十餘日，令諸葛亮束手無策。",
+    flawDesc: "偏向固守消耗，正面衝殺速度較慢",
+    skills: [
+      {
+        id: "chenCang",
+        name: "死守陳倉",
+        desc: "防禦力提升 25%",
+        type: "passive",
+        effect: { target: "def", multiply: 1.25 }
+      }
+    ]
+  },
+  {
+    id: "gaoShun", name: "高順", faction: "qun",
+    atk: 27, hp: 96, maxHp: 96, def: 18, loyalty: 92,
+    weight: 3, level: 1, exp: 0, expToNext: 88,
+    upgrades: { times: 0 },
+    lore: "呂布麾下最忠勇沉著之大將，所率陷陣營攻無不克。",
+    flawDesc: "忠直寡言，不善政治應變",
+    skills: [
+      {
+        id: "campBreaker",
+        name: "陷陣營",
+        desc: "猛攻傷害額外 +20%",
+        type: "passive",
+        effect: { target: "attackBonus", value: 0.2 }
+      }
+    ]
+  },
+  {
+    id: "xuHuang", name: "徐晃", faction: "wei",
+    atk: 26, hp: 96, maxHp: 96, def: 20, loyalty: 94,
+    weight: 4, level: 1, exp: 0, expToNext: 88,
+    upgrades: { times: 0 },
+    lore: "治軍嚴謹、被曹操譽為有周亞夫之風的五子良將。",
+    flawDesc: "行事中規中矩，較缺乏極端爆發",
+    skills: [
+      {
+        id: "strictArmy",
+        name: "長驅直入",
+        desc: "防禦提升 15%，受傷減少 15%",
+        type: "passive",
+        effect: { target: "damageTaken", multiply: 0.85, defMultiply: 1.15 }
+      }
+    ]
+  },
+  {
+    id: "weiYan", name: "魏延", faction: "shu",
+    atk: 29, hp: 92, maxHp: 92, def: 14, loyalty: 68,
+    weight: 3, level: 1, exp: 0, expToNext: 90,
+    upgrades: { times: 0 },
+    lore: "子午谷奇謀勇冠西蜀，然性情高傲、腦後有反骨之譏。",
+    flawDesc: "初始忠誠較低，需適時賞賜封侯令",
+    skills: [
+      {
+        id: "boldFlank",
+        name: "子午奇襲",
+        desc: "首回合傷害 +25%",
+        type: "passive",
+        effect: { target: "atk", multiply: 1.1, firstTurnBonus: 0.25 }
+      }
+    ]
+  },
+  {
+    id: "zhangHe", name: "張郃", faction: "wei",
+    atk: 26, hp: 94, maxHp: 94, def: 17, loyalty: 88,
+    weight: 4, level: 1, exp: 0, expToNext: 88,
+    upgrades: { times: 0 },
+    lore: "巧變著稱之名將，善依戰局靈活變陣。",
+    flawDesc: "屬性均衡，極端局面較不佔優",
+    skills: [
+      {
+        id: "adaptive",
+        name: "巧變制敵",
+        desc: "攻擊力提升 10%，防禦提升 10%",
+        type: "passive",
+        effect: { target: "atk", multiply: 1.1, defMultiply: 1.1 }
+      }
+    ]
+  },
+  {
+    id: "zhouTai", name: "周泰", faction: "wu",
+    atk: 24, hp: 108, maxHp: 108, def: 21, loyalty: 98,
+    weight: 4, level: 1, exp: 0, expToNext: 88,
+    upgrades: { times: 0 },
+    lore: "身受數十創浴血護主，東吳最堅韌的鐵衛。",
+    flawDesc: "擅於死戰拖局，輸出爆發普通",
+    skills: [
+      {
+        id: "unyielding",
+        name: "不屈鐵衛",
+        desc: "低血量時傷害 +25%，受傷減少 15%",
+        type: "passive",
+        effect: { target: "damageTaken", multiply: 0.85 }
+      }
+    ]
+  },
+  {
+    id: "yanLiang", name: "顏良", faction: "qun",
+    atk: 31, hp: 90, maxHp: 90, def: 12, loyalty: 82,
+    weight: 4, level: 1, exp: 0, expToNext: 85,
+    upgrades: { times: 0 },
+    lore: "河北四庭柱之首，衝陣剛猛無雙，唯易輕敵冒進。",
+    flawDesc: "防禦偏薄，遭反制時損兵較痛",
+    skills: [
+      {
+        id: "hebeiCharge",
+        name: "河北猛衝",
+        desc: "猛攻傷害 +18%",
+        type: "passive",
+        effect: { target: "attackBonus", value: 0.18 }
+      }
+    ]
   }
 ];
 
@@ -329,6 +465,57 @@ const eliteTemplates = [
         desc: "攻擊力提升 15%，攻擊無視敵軍 20% 防禦",
         type: "passive",
         effect: { target: "atk", multiply: 1.15, armorPierce: 0.2 }
+      }
+    ]
+  },
+  {
+    id: "luXun", name: "陸遜", faction: "wu",
+    atk: 30, hp: 95, maxHp: 95, def: 22, loyalty: 95,
+    weight: 3, level: 1, exp: 0, expToNext: 95,
+    upgrades: { times: 0 },
+    lore: "夷陵之戰火燒連營七百里，書生掛帥卻穩重深沉。",
+    flawDesc: "謹慎持重，對戰首回合較保守，擅於持久反殺",
+    skills: [
+      {
+        id: "yiLing",
+        name: "連營焚陣",
+        desc: "防禦提升 20%，計策傷害提升 25%",
+        type: "passive",
+        effect: { target: "tacticBonus", defMultiply: 1.2, tacticBonus: 0.25 }
+      }
+    ]
+  },
+  {
+    id: "dengAi", name: "鄧艾", faction: "wei",
+    atk: 34, hp: 92, maxHp: 92, def: 18, loyalty: 88,
+    weight: 3, level: 1, exp: 0, expToNext: 95,
+    upgrades: { times: 0 },
+    lore: "暗度陰平越七百里險道，奇兵突降成都城下。",
+    flawDesc: "功高易忌：勝場忠誠成長較慢",
+    skills: [
+      {
+        id: "yinPing",
+        name: "陰平奇兵",
+        desc: "攻擊無視敵軍 20% 防禦，攻擊力提升 10%",
+        type: "passive",
+        effect: { target: "atk", multiply: 1.1, armorPierce: 0.2 }
+      }
+    ]
+  },
+  {
+    id: "jiangWei", name: "姜維", faction: "shu",
+    atk: 35, hp: 94, maxHp: 94, def: 17, loyalty: 92,
+    weight: 3, level: 1, exp: 0, expToNext: 95,
+    upgrades: { times: 0 },
+    lore: "武侯衣缽傳人，九伐中原志在興復漢室。",
+    flawDesc: "連年苦戰：持久戰易耗損兵力",
+    skills: [
+      {
+        id: "northCamp",
+        name: "繼志北伐",
+        desc: "首回合傷害 +25%，攻擊力提升 10%",
+        type: "passive",
+        effect: { target: "atk", multiply: 1.1, firstTurnBonus: 0.25 }
       }
     ]
   }
