@@ -38,12 +38,47 @@ function getNoiseBuffer() {
   return noiseBuffer;
 }
 
+const boundLoopTracks = new WeakSet();
+
+function bindBgmLoop(track, isBattleTrack) {
+  if (!track || boundLoopTracks.has(track)) return;
+  boundLoopTracks.add(track);
+  track.loop = true;
+
+  const isCurrentlyActive = () => {
+    const useBattle = currentMode === "battle" || currentMode === "raid" || currentMode === "ambush";
+    return !muted && bgmStarted && useBattle === isBattleTrack;
+  };
+
+  const restartTrack = () => {
+    if (!isCurrentlyActive()) return;
+    track.currentTime = 0;
+    const p = track.play();
+    if (p && typeof p.catch === "function") {
+      p.then(() => { bgmPlaying = true; }).catch(() => { bgmPlaying = false; });
+    }
+  };
+
+  track.addEventListener("ended", restartTrack);
+  track.addEventListener("timeupdate", () => {
+    if (
+      isCurrentlyActive() &&
+      Number.isFinite(track.duration) &&
+      track.duration > 1 &&
+      track.currentTime >= track.duration - 0.25
+    ) {
+      restartTrack();
+    }
+  });
+}
+
 function getBgmTracks() {
   if (typeof document === "undefined") return { peace: null, battle: null };
-  return {
-    peace: document.getElementById("bgmPeace"),
-    battle: document.getElementById("bgmBattle")
-  };
+  const peace = document.getElementById("bgmPeace");
+  const battle = document.getElementById("bgmBattle");
+  bindBgmLoop(peace, false);
+  bindBgmLoop(battle, true);
+  return { peace, battle };
 }
 
 function syncBgmPlayback() {
@@ -65,8 +100,15 @@ function syncBgmPlayback() {
     inactive.pause();
   }
   if (active) {
+    active.loop = true;
     active.volume = 0.48;
     active.playbackRate = currentMode === "raid" || currentMode === "ambush" ? 1.06 : 1.0;
+    if (
+      active.ended ||
+      (Number.isFinite(active.duration) && active.duration > 1 && active.currentTime >= active.duration - 0.25)
+    ) {
+      active.currentTime = 0;
+    }
     if (active.paused) {
       const playPromise = active.play();
       if (playPromise && typeof playPromise.then === "function") {
