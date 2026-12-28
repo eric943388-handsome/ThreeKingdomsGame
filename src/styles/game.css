@@ -213,16 +213,18 @@ h1 {
 }
 
 .realm {
-  display: grid;
-  grid-template-columns: 140px 1fr;
-  gap: 12px;
-  align-items: center;
+  display: block;
+  width: 100%;
 }
 
 .realm-label {
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 6px;
   color: var(--gold);
+  white-space: nowrap;
 }
 
 .realm-track {
@@ -1593,8 +1595,8 @@ body.action-mode-active .subtab-group {
   }
 
   .realm {
-    grid-template-columns: 102px 1fr;
-    gap: 8px;
+    display: block;
+    width: 100%;
     font-size: 13px;
   }
   .resources {
