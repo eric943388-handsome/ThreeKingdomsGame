@@ -4,6 +4,7 @@ import {
   MAX_BARRACKS_LEVEL,
   MAX_SCOUT_LEVEL,
   getBarracksCap,
+  getBarracksGoldCost,
   getBarracksProduction,
   getDevelopAtkCost,
   getDevelopDefCost,
@@ -132,7 +133,7 @@ export function updateUI(msg) {
       atkCostEl.textContent = `已滿級｜產 +${getBarracksProduction(bLv)}/回合・上限 ${getBarracksCap(bLv)}`;
     } else {
       atkBtn.disabled = false;
-      atkCostEl.textContent = `Lv.${bLv}（產+${getBarracksProduction(bLv)}→+${getBarracksProduction(bLv + 1)}｜上限${getBarracksCap(bLv + 1)}）· ${getDevelopAtkCost(bLv)} 糧`;
+      atkCostEl.textContent = `Lv.${bLv}（產+${getBarracksProduction(bLv)}→+${getBarracksProduction(bLv + 1)}｜上限${getBarracksCap(bLv + 1)}）· ${getDevelopAtkCost(bLv)} 糧 + ${getBarracksGoldCost(bLv)} 金`;
     }
   }
   if (defCostEl) defCostEl.textContent = `消耗 ${getDevelopDefCost()} 石頭，國防 +5`;

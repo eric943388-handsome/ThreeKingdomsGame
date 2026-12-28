@@ -46,6 +46,10 @@ export function getDevelopAtkCost(level = state.barracksLevel || 1) {
   return 40 + (Math.max(1, level) - 1) * 35;
 }
 
+export function getBarracksGoldCost(level = state.barracksLevel || 1) {
+  return 20 + (Math.max(1, level) - 1) * 30;
+}
+
 export function getDevelopDefCost() {
   if (state.defense >= 150) return 150;
   if (state.defense >= 100) return 100;
@@ -58,13 +62,22 @@ export function developAtk() {
   if (lv >= MAX_BARRACKS_LEVEL) {
     return `兵營已達最高等級 Lv.${MAX_BARRACKS_LEVEL}（每回合產 +${getBarracksProduction(lv)}、上限 ${getBarracksCap(lv)}）！`;
   }
-  const cost = getDevelopAtkCost(lv);
-  if (state.food < cost) return `糧食不足！升級兵營需要 ${cost} 糧食`;
+  const foodCost = getDevelopAtkCost(lv);
+  const goldCost = getBarracksGoldCost(lv);
+  if (state.food < foodCost) return `糧食不足！升級兵營需要 ${foodCost} 糧食與 ${goldCost} 金幣`;
+  if (state.gold < goldCost) {
+    playButtonClickSound();
+    return `金幣不足！升級兵營需要 ${foodCost} 糧食與 ${goldCost} 金幣`;
+  }
+  if (!confirmLowGoldSpend(state.gold, goldCost, "升級兵營")) {
+    return "已取消升級兵營";
+  }
 
-  state.food -= cost;
+  state.food -= foodCost;
+  state.gold -= goldCost;
   state.barracksLevel = lv + 1;
   playCoinSound();
-  return `🏯 兵營升級至 Lv.${state.barracksLevel}！每回合產兵 +${getBarracksProduction(state.barracksLevel)}、兵力上限 ${getBarracksCap(state.barracksLevel)}（消耗 ${cost} 糧）`;
+  return `🏯 兵營升級至 Lv.${state.barracksLevel}！每回合產兵 +${getBarracksProduction(state.barracksLevel)}、兵力上限 ${getBarracksCap(state.barracksLevel)}（消耗 ${foodCost} 糧、${goldCost} 金）${state.gold < 20 ? "｜⚠️ 剩餘金幣不足 20！" : ""}`;
 }
 
 export function developDef() {
