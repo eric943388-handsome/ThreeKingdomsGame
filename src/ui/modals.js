@@ -2,6 +2,7 @@ import { state, resetGame } from "../core/state.js";
 import { showPage, updateUI } from "./render.js";
 import { getUpgradeCost } from "../systems/items.js";
 import { getGeneralTraits } from "../data/traits.js";
+import { grantStarterGeneral } from "../systems/pool.js";
 
 let typeWriterTimer = null;
 let gameOverTimer = null;
@@ -91,8 +92,9 @@ export function showGameOverModal(message, isGameOver = true) {
       stopGameOverTimer();
       modal.style.display = "none";
       resetGame();
+      const starter = grantStarterGeneral(state);
       showPage("streetPage");
-      updateUI("遊戲已重置，開始新的征程！");
+      updateUI(starter ? `遊戲已重置！隨機獲贈起始武將【${starter.name}】（已出戰）` : "遊戲已重置，開始新的征程！");
     }
   }, 1000);
 }

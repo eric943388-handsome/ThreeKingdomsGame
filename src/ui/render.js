@@ -17,7 +17,7 @@ import { getEnemyAiProfile, getGeneralTraits } from "../data/traits.js";
 
 const ACTION_HINTS = {
   hp: "點武將使用：1 個補包回滿血量（軍師不可使用）",
-  loyalty: "點武將使用：每個封侯令 +10 忠誠（軍師不可使用）",
+  loyalty: "點武將使用：每個封侯令 +20 忠誠（軍師不可使用）",
   exp: "點武將升級：每次攻+10 血+10（需求見卡片標示）"
 };
 
@@ -277,7 +277,10 @@ function renderStrategists() {
         </div>
         <strong>${s.name}</strong>
         <p class="strategist-effect">${s.effectDesc}</p>
-        <p class="strategist-hint">點擊查看軍師列傳</p>
+        <div class="strategist-card-footer">
+          <p class="strategist-hint">點擊查看軍師列傳</p>
+          <button class="btn-sell-strategist" data-strategist-sell="${idx}" type="button">出售 +200金</button>
+        </div>
       </article>
     `)
     .join("");
@@ -513,7 +516,7 @@ function renderActiveHeroWarPanel() {
           補包回滿 (${state.hpPacks})
         </button>
         <button class="btn-quick-item btn-quick-loyalty" data-war-item="loyalty" type="button" ${canBoostLoyalty ? "" : "disabled"}>
-          封侯令 +10忠 (${state.loyaltyPacks})
+          封侯令 +20忠 (${state.loyaltyPacks})
         </button>
         ${inBattle ? "" : `<button class="btn-assign-hero" data-open-generals type="button">更換武將</button>`}
       </div>

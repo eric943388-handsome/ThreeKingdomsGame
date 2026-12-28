@@ -6,6 +6,8 @@ import { startTutorial } from "./ui/tutorial.js";
 import { state, resetGame } from "./core/state.js";
 import { itemPool, sellItem, readAncientScroll } from "./systems/items.js";
 import { sellGeneral, setActiveGeneral } from "./systems/general.js";
+import { grantStarterGeneral } from "./systems/pool.js";
+import { sellStrategist } from "./systems/strategist.js";
 import { buyFood, buyStone, buyHpPack, buyLoyaltyPack, buyExpPack } from "./systems/store.js";
 import { developAtk, developDef, developScout } from "./systems/develop.js";
 import { useEliteScroll } from "./systems/eliteRecruit.js";
@@ -40,8 +42,15 @@ function initApp() {
     showPage("warPage");
     updateUI(state.pendingRaid ? "主城正遭偷襲，請先抉擇！" : "已接續上次未完成的戰局！");
   } else {
+    let startMsg = loaded ? "已載入存檔！" : "開始你的三國之旅！";
+    if (!loaded) {
+      const starter = grantStarterGeneral(state);
+      if (starter) {
+        startMsg = `開局贈送武將【${starter.name}】（已自動設為出戰）！`;
+      }
+    }
     showPage("streetPage");
-    updateUI(loaded ? "已載入存檔！" : "開始你的三國之旅！");
+    updateUI(startMsg);
   }
   if (!loaded) startTutorial();
 }
@@ -191,9 +200,10 @@ function initActions() {
     if (!confirm("確定要重啟遊戲？所有進度會消失！")) return;
     clearSave();
     resetGame();
+    const starter = grantStarterGeneral(state);
     showProfileTab("generals");
     showPage("streetPage");
-    updateUI("遊戲已重啟！");
+    updateUI(starter ? `遊戲已重啟！開局贈送武將【${starter.name}】（已自動出戰）` : "遊戲已重啟！");
   });
 }
 
@@ -259,6 +269,12 @@ function initGenerals() {
   });
 
   document.getElementById("strategistsList")?.addEventListener("click", (event) => {
+    const sellBtn = event.target.closest(".btn-sell-strategist");
+    if (sellBtn) {
+      const sellIdx = Number(sellBtn.dataset.strategistSell);
+      updateUI(sellStrategist(sellIdx));
+      return;
+    }
     const card = event.target.closest(".strategist-card");
     if (!card) return;
     const idx = Number(card.dataset.strategistIndex);

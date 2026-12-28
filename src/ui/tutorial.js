@@ -24,32 +24,34 @@ const TUTORIAL_STEPS = [
     page: "profilePage",
     subtab: "generals",
     target: "#btnProfile",
-    title: "四、帳下・庫存・派遣出戰",
-    body: "右上角「帳下・庫存」可管理武將、軍師與道具：\n記得點選武將的「設為出戰」才能帶兵打仗！\n平時要用「補包」回血、「封侯令」維持忠誠以防叛逃，並用「經驗禮包」替武將升階。"
+    title: "四、帳下・庫存・養軍成本",
+    body: "開局已為你送上 1 位隨機普通武將並自動「出戰」！\n每場戰後，帳下每位武將與軍師都會各消耗 5 糧食（缺糧會扣武將忠誠 -5，軍師也可能糧盡離隊！）。\n冷板凳武將忠誠太低也會叛逃，記得善用「封侯令（+20 忠）」或出售多餘武將／軍師（+200 金）。"
   },
   {
     page: "developPage",
-    target: ".interior-castle-grid",
-    title: "五、將軍府與金錢分配",
-    body: "在將軍府可耗糧「募兵」提升攻擊、耗石「築城」增加防禦。\n金錢要在「募兵、買補包、保忠誠、抽卡」之間妥善分配，盲目花光金幣容易在連戰時崩盤！"
+    target: ".resources",
+    moneyAlert: true,
+    title: "五、金錢命脈・無錢必敗！",
+    body: "⚠️ 【最重要機制】金錢決定你能不能活下去！\n偵察一次要 20 金，一旦沒錢又沒東西可賣就會直接敗北！\n請在「募兵、築城、升級斥候營、買糧補忠誠、招募」之間謹慎分配——每場戰勝固定只賞 100 金，亂花錢會直接斷糧崩盤！"
   },
   {
     page: "warPage",
     target: "#warPreBattle",
-    title: "六、戰鬥機制・回合與指令",
-    body: "出征前先「探查敵情」，開戰後採多回合對決：\n• 猛攻：主力輸出攻擊敵軍\n• 堅守：大幅減傷，適合扛住敵方重擊\n• 發動計策：耗糧施放軍師或兵書計策\n• 撤退：保存實力退回主城（遭埋伏時無法撤退）\n戰鬥中還可直接按下方武將欄的補包與封侯令救急！"
+    title: "六、戰鬥機制・三國剪刀石頭布",
+    body: "採多回合心理戰對決：\n• 猛攻 剋 偷襲｜偷襲 剋 堅守｜堅守 剋 猛攻＆重擊\n• 發動計策：消耗糧食／金幣施放王牌計策（可打斷蓄力或挑釁敵軍）\n• 敵方動向預設隱藏，升級「斥候營（最高 50%）」搭配反間軍師（+30%）可提高情報率！"
   },
   {
     page: "warPage",
     target: "#warPreBattle",
-    title: "七、勝敗判斷與演義事件",
-    body: "• 單場勝利：將敵方兵力降至 0 即奪城（領土 +1）並獲 100 金，敵將有機會被收服！\n• 單場戰敗：我方兵力歸零即全軍潰敗（領土 -1）；武將 HP 歸零則會戰死！\n• 全局勝負：領土達 50 城統一天下，跌至 0 城則敗北。\n• 留意金幣：偵察需 20 金，花費會低於 20 金時系統會跳出警告！"
+    title: "七、勝敗判斷與在野襲城",
+    body: "• 單場勝利：敵方兵力歸零即奪城（領土 +1）並固定賞 100 金，敵將有機會被收服！\n• 單場戰敗：我方兵力歸零即潰敗（領土 -1）；武將 HP 歸零則戰死。\n• 全局勝負：達 50 城統一天下，跌至 0 城或破產無錢偵察即敗北！\n• 出征時「在野未收服的敵將」有可能趁機偷襲主城。"
   },
   {
     page: "streetPage",
     target: "#btnOpenWar",
+    moneyAlert: true,
     title: "八、整裝完畢・啟程征戰！",
-    body: "教學完成！\n建議先到「群英茶樓」招募第一位武將，再到「帳下・庫存」設為出戰，最後點擊右下角「攻打」開啟你的三國霸業！"
+    body: "教學完成！\n再次提醒：隨時守住 20 金底線與足夠軍糧，先去右上角看看你的初始武將，接著點「攻打」開啟霸業吧！"
   }
 ];
 
@@ -103,9 +105,11 @@ function renderStep() {
   const badge = document.getElementById("tutorialStepBadge");
   const title = document.getElementById("tutorialTitle");
   const body = document.getElementById("tutorialBody");
+  const card = document.getElementById("tutorialCard");
   const prevBtn = document.getElementById("btnTutorialPrev");
   const nextBtn = document.getElementById("btnTutorialNext");
 
+  if (card) card.classList.toggle("is-money-alert", Boolean(step.moneyAlert));
   if (badge) badge.textContent = `第 ${currentStep + 1} / ${TUTORIAL_STEPS.length} 步`;
   if (title) title.textContent = step.title;
   if (body) body.textContent = step.body;

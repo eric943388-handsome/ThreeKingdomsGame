@@ -53,14 +53,14 @@ export const itemPool = [
         }
 
         const need = 100 - g.loyalty;
-        const maxNeed = Math.ceil(need / 10);
+        const maxNeed = Math.ceil(need / 20);
         const useCount = Math.min(count, maxNeed, state.loyaltyPacks);
         if (useCount <= 0) return "沒有封侯令！";
 
         const before = g.loyalty;
         state.loyaltyPacks -= useCount;
-        g.loyalty = Math.min(100, g.loyalty + useCount * 10);
-        const actualUsed = Math.ceil((g.loyalty - before) / 10);
+        g.loyalty = Math.min(100, g.loyalty + useCount * 20);
+        const actualUsed = Math.ceil((g.loyalty - before) / 20);
         return `使用 ${actualUsed} 個封侯令｜${g.name} 忠誠 ${before} → ${g.loyalty}`;
       }
 

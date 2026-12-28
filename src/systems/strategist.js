@@ -1,5 +1,6 @@
 import { state } from "../core/state.js";
 import { weightedRandom } from "../core/utils.js";
+import { playCoinSound } from "./audio.js";
 import {
   strategistPool,
   strategistTemplatesSource,
@@ -28,6 +29,24 @@ export function normalizeStrategist(entry) {
   const template = findStrategistTemplate(entry.name);
   if (!template) return null;
   return createStrategistInstance(template);
+}
+
+export function returnStrategistToPool(name) {
+  const template = findStrategistTemplate(name);
+  if (template && !strategistPool.some((entry) => entry.name === name)) {
+    strategistPool.push(structuredClone(template));
+  }
+}
+
+export function sellStrategist(index) {
+  const s = state.strategists[index];
+  if (!s) return "軍師不存在！";
+
+  state.gold += 200;
+  state.strategists.splice(index, 1);
+  returnStrategistToPool(s.name);
+  playCoinSound();
+  return `辭退軍師【${s.name}】（+200 金）`;
 }
 
 export function syncStrategistPool(owned) {
@@ -130,6 +149,7 @@ export function checkStrategistDefections(enemy, wasAmbush = false) {
   }
 
   if (toRemove.size > 0) {
+    toRemove.forEach((name) => returnStrategistToPool(name));
     state.strategists = state.strategists.filter((s) => !toRemove.has(s.name));
   }
 

@@ -63,20 +63,34 @@ export function drawGeneralFromPool(pool) {
   return createGeneralInstance(picked);
 }
 
+/** Grant 1 random normal general at the start of a new game and auto-deploy them. */
+export function grantStarterGeneral(stateRef) {
+  if (!stateRef || stateRef.generals.length > 0 || warriorPool.length === 0) return null;
+  const starter = drawGeneralFromPool(warriorPool);
+  if (!starter) return null;
+  stateRef.generals.push(starter);
+  stateRef.activeGeneral = starter;
+  return starter;
+}
+
 /** Pick an unowned general template for an enemy encounter without removing it yet. */
-export function pickEncounterGeneralTemplate(territory = 5, preferElite = false) {
+export function pickEncounterGeneralTemplate(territory = 5, preferElite = false, excludeNames = null) {
+  const blocked = excludeNames instanceof Set ? excludeNames : new Set(excludeNames || []);
   const allowElite = preferElite || territory >= 10;
-  const candidates = allowElite
+  const rawCandidates = allowElite
     ? [...warriorPool, ...eliteWarriorPool]
     : [...warriorPool];
+  const candidates = rawCandidates.filter((g) => !blocked.has(g.name));
 
   if (candidates.length === 0) {
-    if (eliteWarriorPool.length > 0) return weightedRandom(eliteWarriorPool);
+    const eliteFallback = eliteWarriorPool.filter((g) => !blocked.has(g.name));
+    if (eliteFallback.length > 0) return weightedRandom(eliteFallback);
     return null;
   }
 
-  if (preferElite && eliteWarriorPool.length > 0) {
-    return weightedRandom(eliteWarriorPool);
+  if (preferElite) {
+    const eliteOnly = eliteWarriorPool.filter((g) => !blocked.has(g.name));
+    if (eliteOnly.length > 0) return weightedRandom(eliteOnly);
   }
 
   return weightedRandom(candidates);

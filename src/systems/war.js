@@ -16,7 +16,8 @@ import {
 } from "./lore.js";
 import {
   checkStrategistDefections,
-  getStrategistBuffs
+  getStrategistBuffs,
+  returnStrategistToPool
 } from "./strategist.js";
 import { TACTICS, getTacticById } from "../data/tactics.js";
 import { playAttackSound, playBattleStartSound, playVictorySound, playDefeatSound, playDefectionTheme } from "./audio.js";
@@ -356,11 +357,12 @@ export function startBattle(options = {}) {
 
   const buffs = getStrategistBuffs();
 
-  // Random Event: 被偷家 (Main city raid)
+  // Random Event: 被偷家 (Main city raid — strictly unrecruited wild generals only!)
   if (!options.skipRaidCheck) {
     const raidChance = 0.22 * (1 - buffs.raidReduce);
     if (Math.random() < raidChance) {
-      const raider = pickEncounterGeneralTemplate(state.territory, false);
+      const ownedNames = new Set(state.generals.map((g) => g.name));
+      const raider = pickEncounterGeneralTemplate(state.territory, false, ownedNames);
       state.pendingRaid = {
         raiderName: raider ? raider.name : "西涼奇兵",
         troopLossPct: 0.15,
@@ -573,6 +575,66 @@ function finalizeBattleOutcome(win, retreated, turnLogs) {
     defections.forEach((entry) => {
       turnLogs.push({ type: "event", text: entry });
     });
+  }
+
+  // Post-battle army upkeep: 5 food per general AND strategist
+  const upkeepCount = state.generals.length + state.strategists.length;
+  const foodUpkeep = upkeepCount * 5;
+  if (foodUpkeep > 0) {
+    if (state.food >= foodUpkeep) {
+      state.food -= foodUpkeep;
+      turnLogs.push({
+        type: "event",
+        text: `🍚 戰後軍糧消耗：-${foodUpkeep} 糧（武將 ${state.generals.length} 人、軍師 ${state.strategists.length} 人，各 5 糧）`
+      });
+    } else {
+      state.food = 0;
+      turnLogs.push({
+        type: "enemy",
+        text: `⚠️ 軍糧不足（需 ${foodUpkeep} 糧）！糧倉見底，全軍武將忠誠 -5，軍師恐生離心！`
+      });
+      state.generals.forEach((g) => {
+        g.loyalty = Math.max(0, (g.loyalty ?? 0) - 5);
+      });
+      const starvingStrategists = [];
+      for (const s of state.strategists) {
+        if (Math.random() < 0.12) {
+          starvingStrategists.push(s.name);
+        }
+      }
+      if (starvingStrategists.length > 0) {
+        playDefectionTheme();
+        starvingStrategists.forEach((name) => {
+          returnStrategistToPool(name);
+          turnLogs.push({ type: "enemy", text: `📜 【糧盡辭別】軍師「${name}」見軍糧斷絕，黯然辭別離去！` });
+        });
+        state.strategists = state.strategists.filter((s) => !starvingStrategists.includes(s.name));
+      }
+    }
+  }
+
+  // Benched generals in the main city can also defect if loyalty drops too low!
+  const benchedToDefect = [];
+  for (const bg of state.generals) {
+    if (bg === state.activeGeneral) continue;
+    const chance = calculateEscapeChance(bg.loyalty ?? 100, 1, 0, buffs.escapeReduce);
+    if (Math.random() < chance) {
+      benchedToDefect.push(bg);
+    }
+  }
+  if (benchedToDefect.length > 0) {
+    playDefectionTheme();
+    benchedToDefect.forEach((bg) => {
+      turnLogs.push({
+        type: "enemy",
+        text: `⚠️ 駐城武將【${bg.name}】心生怨望（忠誠 ${bg.loyalty}），趁亂叛逃並帶走 15% 兵力！`
+      });
+      summaryBadges.push(`${bg.name} 叛逃`);
+      returnGeneralToPool(bg);
+      state.attack = Math.floor(state.attack * 0.85);
+    });
+    const defectSet = new Set(benchedToDefect);
+    state.generals = state.generals.filter((x) => !defectSet.has(x));
   }
 
   state.lastBattleResult = {
