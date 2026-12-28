@@ -1,5 +1,5 @@
 import { state } from "../core/state.js";
-import { showPage, showProfileTab } from "./render.js";
+import { showPage, showProfileTab, updateUI } from "./render.js";
 
 const TUTORIAL_STEPS = [
   {
@@ -36,13 +36,16 @@ const TUTORIAL_STEPS = [
   },
   {
     page: "warPage",
-    target: "#warPreBattle",
+    previewBattle: true,
+    cardTop: true,
+    target: ".battle-actions-grid",
     title: "六、戰鬥機制・兵法相剋",
     body: "每回合限出征 1 次！採多回合心理戰對決：\n• 猛攻 剋 偷襲｜偷襲 剋 堅守｜堅守 剋 猛攻＆重擊\n• 發動計策：消耗糧食／金幣施放王牌計策（可打斷蓄力或挑釁敵軍）\n• 升級「斥候營（最高 50%）」搭配反間軍師（+30%）可提高情報率！"
   },
   {
     page: "warPage",
-    target: "#warPreBattle",
+    previewBattle: true,
+    target: "#battleStatusBox",
     title: "七、勝敗判斷與追擊守城",
     body: "• 勝利：敵方兵力歸零即奪城（+1）並固定賞 100 金，有機會收服敵將！\n• 進攻失利：不直接掉城！但敵軍有 35% 機率追擊，留守武將與城防扛不住才掉城。\n• 結束回合：統一結算兵營增兵、吃軍糧、叛逃與敵軍襲城。\n• 全局勝負：達 50 城統一天下，跌至 0 城或破產無法偵察即敗北！"
   },
@@ -57,7 +60,53 @@ const TUTORIAL_STEPS = [
 
 let currentStep = 0;
 let active = false;
+let showingPreview = false;
 let finishCallback = null;
+
+function setBattlePreview(enable) {
+  if (state.battle) return;
+  const preEl = document.getElementById("warPreBattle");
+  const battleEl = document.getElementById("warBattleControls");
+  const box = document.getElementById("battleStatusBox");
+  if (!preEl || !battleEl || !box) return;
+
+  if (enable) {
+    showingPreview = true;
+    preEl.hidden = true;
+    battleEl.hidden = false;
+    box.innerHTML = `
+      <div class="battle-head-row">
+        <p class="enemy-kicker">教學示範 ・ 第 1 回合 ・ 戰意 20/100</p>
+        <div><span class="faction-mark">蜀</span> <span class="level-mark">Lv.2</span> <span class="ai-style-pill">猛攻型</span></div>
+      </div>
+      <strong>敵將・張飛（示範戰局）</strong>
+      <div class="dual-troop-bars">
+        <div class="stat-meter troop-meter-player">
+          <div class="stat-meter-top">
+            <span>我方兵力（戰力 58 / 防 26）</span>
+            <b>30 / 30</b>
+          </div>
+          <div class="stat-meter-track">
+            <div class="stat-meter-fill-player" style="width:100%"></div>
+          </div>
+        </div>
+        <div class="stat-meter troop-meter-enemy">
+          <div class="stat-meter-top">
+            <span>敵方兵力（戰力 77 / 防 42）</span>
+            <b>48 / 48</b>
+          </div>
+          <div class="stat-meter-track">
+            <div class="stat-meter-fill-hp" style="width:100%"></div>
+          </div>
+        </div>
+      </div>
+      <div class="battle-intent-box spy-report-box">🕵️ <b>探子回報：敵軍擂鼓集結、收拾營寨，似欲放手一搏（傾向：猛攻）</b></div>
+    `;
+  } else if (showingPreview) {
+    showingPreview = false;
+    updateUI();
+  }
+}
 
 export function isTutorialActive() {
   return active;
@@ -103,6 +152,7 @@ function renderStep() {
     showPage(step.page);
     if (step.subtab) showProfileTab(step.subtab);
   }
+  setBattlePreview(Boolean(step.previewBattle));
 
   const badge = document.getElementById("tutorialStepBadge");
   const title = document.getElementById("tutorialTitle");
@@ -111,7 +161,10 @@ function renderStep() {
   const prevBtn = document.getElementById("btnTutorialPrev");
   const nextBtn = document.getElementById("btnTutorialNext");
 
-  if (card) card.classList.toggle("is-money-alert", Boolean(step.moneyAlert));
+  if (card) {
+    card.classList.toggle("is-money-alert", Boolean(step.moneyAlert));
+    card.classList.toggle("is-top", Boolean(step.cardTop));
+  }
   if (badge) badge.textContent = `第 ${currentStep + 1} / ${TUTORIAL_STEPS.length} 步`;
   if (title) title.textContent = step.title;
   if (body) body.textContent = step.body;
@@ -126,10 +179,13 @@ function renderStep() {
 
 function closeTutorial() {
   active = false;
+  setBattlePreview(false);
   const overlay = document.getElementById("tutorialOverlay");
   const spotlight = document.getElementById("tutorialSpotlight");
+  const card = document.getElementById("tutorialCard");
   if (overlay) overlay.hidden = true;
   if (spotlight) spotlight.hidden = true;
+  if (card) card.classList.remove("is-top", "is-money-alert");
   window.removeEventListener("resize", handleResize);
   window.removeEventListener("scroll", handleResize);
 
