@@ -10,6 +10,7 @@ import { grantStarterGeneral } from "./systems/pool.js";
 import { sellStrategist } from "./systems/strategist.js";
 import { buyFood, buyStone, buyHpPack, buyLoyaltyPack, buyExpPack } from "./systems/store.js";
 import { developAtk, developDef, developScout } from "./systems/develop.js";
+import { endTurn } from "./systems/turn.js";
 import { useEliteScroll } from "./systems/eliteRecruit.js";
 import { loadGame, clearSave } from "./core/save.js";
 import {
@@ -155,6 +156,7 @@ function initActions() {
   bindMessage("btnDevelopAtk", developAtk);
   bindMessage("btnDevelopDef", developDef);
   bindMessage("btnDevelopScout", developScout);
+  bindMessage("btnEndTurn", endTurn);
   bindMessage("btnBuyFood", buyFood);
   bindMessage("btnBuyStone", buyStone);
   bindMessage("btnBuyHpPack", buyHpPack);

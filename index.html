@@ -62,12 +62,17 @@
     </header>
 
     <section class="realm" aria-label="領土">
-      <div class="realm-label">
-        <span>霸業</span>
-        <b id="territoryText">5 / 50</b>
-      </div>
-      <div class="realm-track">
-        <div id="territoryFill"></div>
+      <div class="realm-row">
+        <div class="realm-progress-wrap">
+          <div class="realm-label">
+            <span id="turnLabel">第 1 回合 · 可出征</span>
+            <b id="territoryText">5 / 50</b>
+          </div>
+          <div class="realm-track">
+            <div id="territoryFill"></div>
+          </div>
+        </div>
+        <button id="btnEndTurn" class="btn-end-turn" type="button" title="結束本回合（兵營產兵、扣軍糧、敵軍動態）">結束回合 ▸</button>
       </div>
     </section>
 
@@ -143,8 +148,8 @@
             </div>
             <div class="action-grid interior-castle-grid interior-castle-grid-3">
               <button id="btnDevelopAtk" class="command command-scene" type="button">
-                <span>募兵</span>
-                <small>消耗糧食，兵力 +5</small>
+                <span>升級兵營</span>
+                <small>提高每回合產兵與兵力上限</small>
               </button>
               <button id="btnDevelopDef" class="command command-scene" type="button">
                 <span>築城</span>

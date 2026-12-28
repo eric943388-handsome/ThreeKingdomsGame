@@ -831,6 +831,43 @@ h1 {
   opacity: 0.78;
 }
 
+.realm-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.realm-progress-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.btn-end-turn {
+  white-space: nowrap;
+  padding: 9px 16px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #c2410c, #7c2d12);
+  border: 1px solid rgba(251, 191, 36, 0.78);
+  color: #fff7ed;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.btn-end-turn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 800px) {
+  .realm-row {
+    gap: 8px;
+  }
+  .btn-end-turn {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+}
+
 .strategist-card-footer {
   display: flex;
   align-items: center;

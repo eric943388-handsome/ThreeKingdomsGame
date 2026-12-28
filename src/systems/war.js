@@ -24,6 +24,7 @@ import { playAttackSound, playBattleStartSound, playVictorySound, playDefeatSoun
 import { showGameOverModal } from "../ui/modals.js";
 import { ACTION_LABEL, buildSpyReport, getEnemyAiProfile, getGeneralTraits } from "../data/traits.js";
 import { getScoutChancePct } from "./develop.js";
+import { resolveDefenseAssault } from "./turn.js";
 
 export const INTENT_LABELS = {
   attack: "全軍猛攻",
@@ -350,9 +351,10 @@ export function findEnemy() {
 export function startBattle(options = {}) {
   if (state.battle) return "戰鬥已經開始！";
   if (state.pendingRaid) return "主城正遭偷襲，請先決定回防或繼續攻打！";
+  if (state.attackedThisTurn) return "本回合已出征過 1 次，請點擊上方「結束回合」進入下一回合！";
   if (!state.currentEnemy) return "請先偵察敵軍！";
   if (state.attack <= 0) {
-    return "我方兵力為 0，無法出戰！請先回將軍府募兵！";
+    return "我方兵力為 0，無法出戰！請先點擊「結束回合」等待兵營增兵！";
   }
 
   const buffs = getStrategistBuffs();
@@ -395,6 +397,7 @@ export function startBattle(options = {}) {
   }
 
   const initialIntent = rollNextIntent(null, enemy, false);
+  state.attackedThisTurn = true;
   state.lastBattleResult = null;
   state.battle = {
     enemy,
@@ -559,10 +562,19 @@ function finalizeBattleOutcome(win, retreated, turnLogs) {
     topSummary = `【大獲全勝】擊敗「${enemy.title}」，領土 ${state.territory}/50、獲得 ${goldEarned} 金！`;
   } else if (!retreated) {
     playDefeatSound();
-    state.territory = Math.max(0, state.territory - 1);
-    summaryBadges.push("領土 -1");
-    turnLogs.push({ type: "enemy", text: `💀 戰敗退回……領土 -1（${state.territory}/50）` });
-    topSummary = `【戰敗退回】不敵「${enemy.title}」，領土降至 ${state.territory}/50。`;
+    // Defeat on offense does NOT directly lose a city — only an enemy pursuit breaking the garrison does!
+    summaryBadges.push("進攻失利");
+    turnLogs.push({ type: "enemy", text: `💀 進攻失利撤回，幸而未直接失城（若敵軍追擊突破守軍才掉城）。` });
+    topSummary = `【進攻失利】不敵「${enemy.title}」撤回整頓（未直接掉城）。`;
+    if (Math.random() < 0.35) {
+      const pursuitPower = Math.round((enemy.maxTroops || 30) + (enemy.general?.def ?? 0) * 0.5);
+      const pursuit = resolveDefenseAssault(enemy.title, pursuitPower);
+      turnLogs.push({ type: pursuit.held ? "player" : "enemy", text: `⚡ 敵軍乘勝追擊！${pursuit.text}` });
+      summaryBadges.push(pursuit.held ? "擊退追擊" : "追擊失城 -1");
+      if (!pursuit.held) {
+        topSummary = `【追擊失守】「${enemy.title}」乘勝追擊突破防線，領土降至 ${state.territory}/50。`;
+      }
+    }
   } else {
     playDefeatSound();
     summaryBadges.push("安全撤離");
@@ -575,66 +587,6 @@ function finalizeBattleOutcome(win, retreated, turnLogs) {
     defections.forEach((entry) => {
       turnLogs.push({ type: "event", text: entry });
     });
-  }
-
-  // Post-battle army upkeep: 5 food per general AND strategist
-  const upkeepCount = state.generals.length + state.strategists.length;
-  const foodUpkeep = upkeepCount * 5;
-  if (foodUpkeep > 0) {
-    if (state.food >= foodUpkeep) {
-      state.food -= foodUpkeep;
-      turnLogs.push({
-        type: "event",
-        text: `🍚 戰後軍糧消耗：-${foodUpkeep} 糧（武將 ${state.generals.length} 人、軍師 ${state.strategists.length} 人，各 5 糧）`
-      });
-    } else {
-      state.food = 0;
-      turnLogs.push({
-        type: "enemy",
-        text: `⚠️ 軍糧不足（需 ${foodUpkeep} 糧）！糧倉見底，全軍武將忠誠 -5，軍師恐生離心！`
-      });
-      state.generals.forEach((g) => {
-        g.loyalty = Math.max(0, (g.loyalty ?? 0) - 5);
-      });
-      const starvingStrategists = [];
-      for (const s of state.strategists) {
-        if (Math.random() < 0.12) {
-          starvingStrategists.push(s.name);
-        }
-      }
-      if (starvingStrategists.length > 0) {
-        playDefectionTheme();
-        starvingStrategists.forEach((name) => {
-          returnStrategistToPool(name);
-          turnLogs.push({ type: "enemy", text: `📜 【糧盡辭別】軍師「${name}」見軍糧斷絕，黯然辭別離去！` });
-        });
-        state.strategists = state.strategists.filter((s) => !starvingStrategists.includes(s.name));
-      }
-    }
-  }
-
-  // Benched generals in the main city can also defect if loyalty drops too low!
-  const benchedToDefect = [];
-  for (const bg of state.generals) {
-    if (bg === state.activeGeneral) continue;
-    const chance = calculateEscapeChance(bg.loyalty ?? 100, 1, 0, buffs.escapeReduce);
-    if (Math.random() < chance) {
-      benchedToDefect.push(bg);
-    }
-  }
-  if (benchedToDefect.length > 0) {
-    playDefectionTheme();
-    benchedToDefect.forEach((bg) => {
-      turnLogs.push({
-        type: "enemy",
-        text: `⚠️ 駐城武將【${bg.name}】心生怨望（忠誠 ${bg.loyalty}），趁亂叛逃並帶走 15% 兵力！`
-      });
-      summaryBadges.push(`${bg.name} 叛逃`);
-      returnGeneralToPool(bg);
-      state.attack = Math.floor(state.attack * 0.85);
-    });
-    const defectSet = new Set(benchedToDefect);
-    state.generals = state.generals.filter((x) => !defectSet.has(x));
   }
 
   state.lastBattleResult = {

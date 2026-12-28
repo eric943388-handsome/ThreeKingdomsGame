@@ -35,6 +35,9 @@ export function loadGame() {
     state.pendingRaid = parsed.pendingRaid && typeof parsed.pendingRaid === "object" ? parsed.pendingRaid : null;
     state.battlesFought = Number.isFinite(parsed.battlesFought) ? parsed.battlesFought : 0;
     state.scoutLevel = Number.isFinite(parsed.scoutLevel) ? Math.max(0, Math.min(9, parsed.scoutLevel)) : 0;
+    state.barracksLevel = Number.isFinite(parsed.barracksLevel) ? Math.max(1, Math.min(12, parsed.barracksLevel)) : 1;
+    state.turn = Number.isFinite(parsed.turn) ? Math.max(1, parsed.turn) : 1;
+    state.attackedThisTurn = Boolean(parsed.attackedThisTurn);
     state.ancientScrolls = Number.isFinite(parsed.ancientScrolls) ? parsed.ancientScrolls : 0;
     state.learnedTactics = Array.isArray(parsed.learnedTactics) ? parsed.learnedTactics : [];
     state.claimedTributes = new Set(Array.isArray(parsed.claimedTributes) ? parsed.claimedTributes : []);

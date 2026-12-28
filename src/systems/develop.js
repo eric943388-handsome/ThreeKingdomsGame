@@ -32,12 +32,18 @@ export function developScout() {
   return `🕵️ 斥候營升級至 Lv.${state.scoutLevel}！基礎情報率提升至 ${getScoutChancePct(state.scoutLevel)}%`;
 }
 
-export function getDevelopAtkCost() {
-  if (state.attack >= 150) return 100;
-  if (state.attack >= 100) return 75;
-  if (state.attack >= 50) return 50;
-  if (state.attack >= 20) return 30;
-  return 20;
+export const MAX_BARRACKS_LEVEL = 12;
+
+export function getBarracksProduction(level = state.barracksLevel || 1) {
+  return 6 + Math.max(1, level) * 4;
+}
+
+export function getBarracksCap(level = state.barracksLevel || 1) {
+  return 35 + Math.max(1, level) * 20;
+}
+
+export function getDevelopAtkCost(level = state.barracksLevel || 1) {
+  return 40 + (Math.max(1, level) - 1) * 35;
 }
 
 export function getDevelopDefCost() {
@@ -48,12 +54,17 @@ export function getDevelopDefCost() {
 }
 
 export function developAtk() {
-  const cost = getDevelopAtkCost();
-  if (state.food < cost) return `糧食不足，需要 ${cost} 糧食`;
+  const lv = state.barracksLevel || 1;
+  if (lv >= MAX_BARRACKS_LEVEL) {
+    return `兵營已達最高等級 Lv.${MAX_BARRACKS_LEVEL}（每回合產 +${getBarracksProduction(lv)}、上限 ${getBarracksCap(lv)}）！`;
+  }
+  const cost = getDevelopAtkCost(lv);
+  if (state.food < cost) return `糧食不足！升級兵營需要 ${cost} 糧食`;
 
   state.food -= cost;
-  state.attack += 5;
-  return `兵力提升 💪 攻擊 +5 (消耗 ${cost} 糧食)`;
+  state.barracksLevel = lv + 1;
+  playCoinSound();
+  return `🏯 兵營升級至 Lv.${state.barracksLevel}！每回合產兵 +${getBarracksProduction(state.barracksLevel)}、兵力上限 ${getBarracksCap(state.barracksLevel)}（消耗 ${cost} 糧）`;
 }
 
 export function developDef() {

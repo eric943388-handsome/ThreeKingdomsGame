@@ -1,7 +1,10 @@
 import { state } from "../core/state.js";
 import { saveGame } from "../core/save.js";
 import {
+  MAX_BARRACKS_LEVEL,
   MAX_SCOUT_LEVEL,
+  getBarracksCap,
+  getBarracksProduction,
   getDevelopAtkCost,
   getDevelopDefCost,
   getScoutChancePct,
@@ -56,11 +59,12 @@ export function showProfileTab(tabName = "generals") {
 }
 
 export function updateUI(msg) {
+  const cap = getBarracksCap(state.barracksLevel || 1);
   const resources = [
     ["金", state.gold],
     ["糧", state.food],
     ["石", state.stone],
-    ["兵", state.attack],
+    ["兵", `${state.attack}/${cap}`],
     ["防", state.defense],
     ["將", state.generals.length]
   ];
@@ -71,9 +75,17 @@ export function updateUI(msg) {
 
   const fill = document.getElementById("territoryFill");
   const territoryText = document.getElementById("territoryText");
+  const turnLabel = document.getElementById("turnLabel");
+  const endTurnBtn = document.getElementById("btnEndTurn");
   const ratio = Math.max(0, Math.min(1, state.territory / 50));
   if (fill) fill.style.width = `${ratio * 100}%`;
   if (territoryText) territoryText.textContent = `${state.territory} / 50`;
+  if (turnLabel) {
+    turnLabel.textContent = `第 ${state.turn || 1} 回合 · ${state.attackedThisTurn ? "已出征" : "可出征"}`;
+  }
+  if (endTurnBtn) {
+    endTurnBtn.disabled = Boolean(state.battle || state.pendingRaid);
+  }
 
   const avatarHint = document.getElementById("avatarActiveHint");
   if (avatarHint) {
@@ -108,11 +120,21 @@ export function updateUI(msg) {
   if (itemSelect && document.activeElement !== itemSelect) itemSelect.value = state.selectedItem;
   if (itemCount && document.activeElement !== itemCount) itemCount.value = state.selectedCount;
 
+  const atkBtn = document.getElementById("btnDevelopAtk");
   const atkCostEl = document.querySelector("#btnDevelopAtk small");
   const defCostEl = document.querySelector("#btnDevelopDef small");
   const scoutBtn = document.getElementById("btnDevelopScout");
   const scoutCostEl = document.querySelector("#btnDevelopScout small");
-  if (atkCostEl) atkCostEl.textContent = `消耗 ${getDevelopAtkCost()} 糧食，兵力 +5`;
+  if (atkBtn && atkCostEl) {
+    const bLv = state.barracksLevel || 1;
+    if (bLv >= MAX_BARRACKS_LEVEL) {
+      atkBtn.disabled = true;
+      atkCostEl.textContent = `已滿級｜產 +${getBarracksProduction(bLv)}/回合・上限 ${getBarracksCap(bLv)}`;
+    } else {
+      atkBtn.disabled = false;
+      atkCostEl.textContent = `Lv.${bLv}（產+${getBarracksProduction(bLv)}→+${getBarracksProduction(bLv + 1)}｜上限${getBarracksCap(bLv + 1)}）· ${getDevelopAtkCost(bLv)} 糧`;
+    }
+  }
   if (defCostEl) defCostEl.textContent = `消耗 ${getDevelopDefCost()} 石頭，國防 +5`;
   if (scoutBtn && scoutCostEl) {
     const lv = state.scoutLevel || 0;
