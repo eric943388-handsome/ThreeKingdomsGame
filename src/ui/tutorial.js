@@ -4,9 +4,9 @@ import { showPage, showProfileTab } from "./render.js";
 const TUTORIAL_STEPS = [
   {
     page: "streetPage",
-    target: ".realm",
-    title: "一、霸業目標與資源",
-    body: "歡迎來到《我的三國》！\n你將從 5 座城池起步，最終目標是統一 50 城。\n畫面上方可隨時查看「霸業進度」與金幣、糧食、石頭、兵力等資源。"
+    target: ".realm-row",
+    title: "一、霸業目標與回合制",
+    body: "歡迎來到《我的三國》！\n你將從 5 座城池起步，最終目標是統一 50 城。\n這裡會顯示目前回合、是否可出征、霸業進度與「結束回合」按鈕。"
   },
   {
     page: "streetPage",
@@ -29,7 +29,7 @@ const TUTORIAL_STEPS = [
   },
   {
     page: "developPage",
-    target: ".resources",
+    target: "#stats .res:first-child",
     moneyAlert: true,
     title: "五、金錢命脈・升級兵營不死檔！",
     body: "⚠️ 【最重要機制】金錢決定你能不能活下去！\n將軍府可「升級兵營」（每回合自動產兵並提高上限，打光兵也不必重開！）。\n偵察要 20 金，沒錢又沒東西可賣就會敗北——每場戰勝固定只賞 100 金，請謹慎花費！"
@@ -37,7 +37,7 @@ const TUTORIAL_STEPS = [
   {
     page: "warPage",
     target: "#warPreBattle",
-    title: "六、戰鬥機制・三國剪刀石頭布",
+    title: "六、戰鬥機制・兵法相剋",
     body: "每回合限出征 1 次！採多回合心理戰對決：\n• 猛攻 剋 偷襲｜偷襲 剋 堅守｜堅守 剋 猛攻＆重擊\n• 發動計策：消耗糧食／金幣施放王牌計策（可打斷蓄力或挑釁敵軍）\n• 升級「斥候營（最高 50%）」搭配反間軍師（+30%）可提高情報率！"
   },
   {
@@ -82,6 +82,7 @@ function positionTutorial(step) {
     const height = Math.min(window.innerHeight - 8, rect.height + pad * 2);
 
     spotlight.hidden = false;
+    spotlight.classList.toggle("is-money-spotlight", Boolean(step.moneyAlert));
     spotlight.style.top = `${top}px`;
     spotlight.style.left = `${left}px`;
     spotlight.style.width = `${width}px`;
@@ -89,6 +90,7 @@ function positionTutorial(step) {
     if (backdrop) backdrop.hidden = true;
   } else {
     spotlight.hidden = true;
+    spotlight.classList.remove("is-money-spotlight");
     if (backdrop) backdrop.hidden = false;
   }
 }
@@ -116,7 +118,10 @@ function renderStep() {
   if (prevBtn) prevBtn.disabled = currentStep === 0;
   if (nextBtn) nextBtn.textContent = currentStep === TUTORIAL_STEPS.length - 1 ? "開始征戰！" : "下一步";
 
-  requestAnimationFrame(() => positionTutorial(step));
+  window.scrollTo({ top: 0, behavior: "instant" });
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => positionTutorial(step));
+  });
 }
 
 function closeTutorial() {
@@ -126,6 +131,7 @@ function closeTutorial() {
   if (overlay) overlay.hidden = true;
   if (spotlight) spotlight.hidden = true;
   window.removeEventListener("resize", handleResize);
+  window.removeEventListener("scroll", handleResize);
 
   if (!state.battle && !state.pendingRaid) {
     showPage("streetPage");
@@ -169,5 +175,6 @@ export function startTutorial(onFinish = null) {
   };
 
   window.addEventListener("resize", handleResize);
+  window.addEventListener("scroll", handleResize, { passive: true });
   renderStep();
 }

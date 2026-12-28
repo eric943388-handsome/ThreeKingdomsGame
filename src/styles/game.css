@@ -1800,6 +1800,20 @@ body.action-mode-active .subtab-group {
   transition: top 0.25s ease, left 0.25s ease, width 0.25s ease, height 0.25s ease;
 }
 
+.tutorial-spotlight.is-money-spotlight {
+  border: 3px solid #fbbf24;
+  animation: moneySpotlightPulse 1.15s ease-in-out infinite;
+}
+
+@keyframes moneySpotlightPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 9999px rgba(8, 5, 4, 0.76), 0 0 18px 2px rgba(251, 191, 36, 0.7);
+  }
+  50% {
+    box-shadow: 0 0 0 9999px rgba(8, 5, 4, 0.76), 0 0 34px 10px rgba(251, 191, 36, 0.95);
+  }
+}
+
 .tutorial-card {
   position: fixed;
   left: 50%;
